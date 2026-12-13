@@ -1,0 +1,24 @@
+// Invalid cyclic network (A -> B -> C -> A) for validation error testing (exit 2)
+network cyclic_invalid {
+}
+variable A {
+  type discrete [ 2 ] { t, f };
+}
+variable B {
+  type discrete [ 2 ] { t, f };
+}
+variable C {
+  type discrete [ 2 ] { t, f };
+}
+probability ( A | C ) {
+  (t) 0.5, 0.5;
+  (f) 0.5, 0.5;
+}
+probability ( B | A ) {
+  (t) 0.5, 0.5;
+  (f) 0.5, 0.5;
+}
+probability ( C | B ) {
+  (t) 0.5, 0.5;
+  (f) 0.5, 0.5;
+}

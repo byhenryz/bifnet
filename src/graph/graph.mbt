@@ -1,9 +1,4 @@
 ///|
-pub fn graph_ready() -> Bool {
-  true
-}
-
-///|
 pub(all) enum EdgeDir {
   Forward
   Backward

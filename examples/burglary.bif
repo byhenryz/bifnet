@@ -1,0 +1,38 @@
+// Pearl's classic Burglary-Alarm Bayesian Network (5 nodes, 4 edges)
+network BurglaryAlarm {
+}
+variable B {
+  type discrete [ 2 ] { T, F };
+}
+variable E {
+  type discrete [ 2 ] { T, F };
+}
+variable A {
+  type discrete [ 2 ] { T, F };
+}
+variable J {
+  type discrete [ 2 ] { T, F };
+}
+variable M {
+  type discrete [ 2 ] { T, F };
+}
+probability ( B ) {
+  table 0.001, 0.999;
+}
+probability ( E ) {
+  table 0.002, 0.998;
+}
+probability ( A | B, E ) {
+  (T, T) 0.95, 0.05;
+  (T, F) 0.94, 0.06;
+  (F, T) 0.29, 0.71;
+  (F, F) 0.001, 0.999;
+}
+probability ( J | A ) {
+  (T) 0.90, 0.10;
+  (F) 0.05, 0.95;
+}
+probability ( M | A ) {
+  (T) 0.70, 0.30;
+  (F) 0.01, 0.99;
+}

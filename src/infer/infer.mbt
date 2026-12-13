@@ -1,9 +1,4 @@
 ///|
-pub fn infer_ready() -> Bool {
-  true
-}
-
-///|
 pub let default_max_table_size : Int = 1_000_000
 
 ///|

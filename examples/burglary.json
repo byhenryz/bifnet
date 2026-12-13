@@ -1,0 +1,17 @@
+{
+  "name": "BurglaryAlarm",
+  "variables": [
+    {"name": "B", "states": ["T", "F"]},
+    {"name": "E", "states": ["T", "F"]},
+    {"name": "A", "states": ["T", "F"]},
+    {"name": "J", "states": ["T", "F"]},
+    {"name": "M", "states": ["T", "F"]}
+  ],
+  "probabilities": [
+    {"child": "B", "parents": [], "table": [0.001, 0.999]},
+    {"child": "E", "parents": [], "table": [0.002, 0.998]},
+    {"child": "A", "parents": ["B", "E"], "table": [0.95, 0.05, 0.94, 0.06, 0.29, 0.71, 0.001, 0.999]},
+    {"child": "J", "parents": ["A"], "table": [0.9, 0.1, 0.05, 0.95]},
+    {"child": "M", "parents": ["A"], "table": [0.7, 0.3, 0.01, 0.99]}
+  ]
+}
