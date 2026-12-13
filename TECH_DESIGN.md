@@ -24,10 +24,28 @@
 ## 3. 公开库入口
 
 ```moonbit
+// src/model
 pub fn parse_bif(input : String) -> Result[BayesNet, ModelError]
+pub fn format_bif(net : BayesNet) -> String
+pub fn parse_evidence(net : BayesNet, text : String) -> Result[Map[String, String], ModelError]
+
+// src/graph
 pub fn d_separated(net : BayesNet, x : Array[String], y : Array[String], given : Array[String]) -> Result[DSepResult, ModelError]
-pub fn infer_ve(net : BayesNet, queries : Array[String], evidence : Map[String, String], max_table? : Int) -> Result[InferReport, InferError]
-pub fn infer_jt(net : BayesNet, queries : Array[String], evidence : Map[String, String], max_table? : Int) -> Result[InferReport, InferError]
-pub fn solve_mpe(net : BayesNet, evidence : Map[String, String], max_table? : Int) -> Result[MpeReport, InferError]
-pub fn verify_infer_bruteforce(net : BayesNet, evidence : Map[String, String], report : InferReport) -> VerifyResult
+pub fn verify_active_trail(net : BayesNet, x : Array[String], y : Array[String], given : Array[String], trail : ActiveTrail) -> Result[Unit, TrailVerifyError]
+pub fn markov_blanket(net : BayesNet, var_name : String) -> Result[Array[String], ModelError]
+pub fn build_junction_tree(net : BayesNet) -> JunctionTreeStructure
+pub fn verify_rip(jt : JunctionTreeStructure, num_vars : Int) -> Result[Unit, String]
+
+// src/infer
+pub fn infer_ve(net : BayesNet, queries : Array[String], evidence : Map[String, String], max_table? : Int = 1_000_000) -> Result[InferReport, InferError]
+pub fn infer_jt(net : BayesNet, queries : Array[String], evidence : Map[String, String], max_table? : Int = 1_000_000) -> Result[InferReport, InferError]
+pub fn solve_mpe(net : BayesNet, evidence : Map[String, String], max_table? : Int = 1_000_000) -> Result[MpeReport, InferError]
+pub fn verify_infer_bruteforce(net : BayesNet, evidence : Map[String, String], report : InferReport, tol? : Double = 1.0e-9) -> VerifyResult
+pub fn verify_mpe_bruteforce(net : BayesNet, evidence : Map[String, String], report : MpeReport, tol? : Double = 1.0e-9) -> VerifyResult
+pub fn verify_dsep_report(net : BayesNet, report : DSepResult) -> VerifyResult
+
+// src/io
+pub fn parse_model_auto(text : String) -> Result[BayesNet, IoError]
+pub fn format_canonical_double(x : Double) -> String
+pub fn parse_report_json(text : String) -> Result[ParsedReport, IoError]
 ```

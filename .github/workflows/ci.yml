@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install the pinned MoonBit toolchain
+        run: |
+          release=https://github.com/moonbit-community/moonbit-overlay/releases/download/v0.10.4%2B2cc641edf%2B75c7e1f
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 "$release/moonbit-linux-x86_64.tar.gz" -o moonbit-linux-x86_64.tar.gz
+          curl -fsSL --retry 3 "$release/moonbit-core.tar.gz" -o moonbit-core.tar.gz
+          sha256sum --check <<'CHECKSUMS'
+          31b7fc5cc78657964a6d545792ecd7fb8eed51b97c7431a17458b58734303381  moonbit-linux-x86_64.tar.gz
+          03ad55b99f3e431f3cb81b4e2bb28bb98173304e4a1b18a891ea027cabba5d1c  moonbit-core.tar.gz
+          CHECKSUMS
+
+          export MOON_HOME="$RUNNER_TEMP/moonbit"
+          mkdir -p "$MOON_HOME/lib"
+          tar -xf moonbit-linux-x86_64.tar.gz -C "$MOON_HOME"
+          tar -xf moonbit-core.tar.gz -C "$MOON_HOME/lib"
+          chmod +x "$MOON_HOME"/bin/* "$MOON_HOME/bin/internal/tcc"
+          export PATH="$MOON_HOME/bin:$PATH"
+          moon -C "$MOON_HOME/lib/core" bundle --warn-list -a --all
+          echo "MOON_HOME=$MOON_HOME" >> "$GITHUB_ENV"
+          echo "$MOON_HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Install the pgmpy oracle dependency
+        run: python3 -m pip install -r scripts/requirements-oracle.txt
+
+      - name: Check and test Native, JS, and Wasm-GC
+        run: |
+          moon version --all
+          for target in native js wasm-gc; do
+            moon check --target "$target" --deny-warn
+            moon test --target "$target" --deny-warn
+          done
+
+      - name: Build the Native CLI
+        run: moon build --target native --deny-warn
+
+      - name: Verify CLI example exit codes
+        run: |
+          check_example() {
+            local expected="$1" actual=0
+            shift
+            moon run --target native src/cmd/main -- "$@" || actual=$?
+            if [[ "$actual" -ne "$expected" ]]; then
+              printf 'Example %s returned %s; expected %s\n' "$*" "$actual" "$expected" >&2
+              return 1
+            fi
+          }
+
+          check_example 0 validate examples/burglary.bif --json
+          check_example 0 validate examples/burglary.json --json
+          check_example 2 validate examples/cyclic_invalid.bif
+          check_example 0 dsep examples/burglary.bif --x B --y E --json
+          check_example 1 dsep examples/burglary.bif --x B --y E --given J --json
+          check_example 0 dsep examples/burglary.bif --markov-blanket A --json
+          check_example 0 infer examples/burglary.bif --query B,E,A --evidence J=T,M=T --method jt --json
+          check_example 0 mpe examples/burglary.bif --evidence J=T,M=T --json
+
+      - name: Run the pgmpy oracle and CLI regressions
+        run: python3 scripts/oracle_bifnet.py
