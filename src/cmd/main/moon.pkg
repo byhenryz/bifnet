@@ -1,0 +1,17 @@
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/ref",
+  "byhenryz/bifnet/graph",
+  "byhenryz/bifnet/infer",
+  "byhenryz/bifnet/io",
+  "byhenryz/bifnet/model",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")
+
+options(
+  "native-stub": [ "file_io.c" ],
+)
