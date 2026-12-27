@@ -1,13 +1,14 @@
 ///|
+#derive(Eq, Debug)
 pub(all) struct ValidateSummary {
   network : String
-  nodes : Int
-  edges : Int
-  max_in_degree : Int
-  treewidth_upper : Int
+  nodes : Int32
+  edges : Int32
+  max_in_degree : Int32
+  treewidth_upper : Int32
   max_cpt_row_error : Double
   topo_order : Array[String]
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn summarize_network(net : @model.BayesNet) -> ValidateSummary {
@@ -25,9 +26,9 @@ pub fn summarize_network(net : @model.BayesNet) -> ValidateSummary {
 ///|
 pub fn format_validate_report(
   summary : ValidateSummary,
-  json? : Bool = false,
+  json~ : Bool = false,
 ) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   if json {
     buf.write_string("{\n")
     buf.write_string("  \"kind\": \"validate\",\n")
@@ -73,9 +74,9 @@ pub fn format_validate_report(
 ///|
 pub fn format_dsep_report(
   result : @graph.DSepResult,
-  json? : Bool = false,
+  json~ : Bool = false,
 ) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   if json {
     buf.write_string("{\n")
     buf.write_string("  \"kind\": \"dsep\",\n")
@@ -135,9 +136,9 @@ pub fn format_dsep_report(
 pub fn format_markov_blanket_report(
   variable : String,
   blanket : Array[String],
-  json? : Bool = false,
+  json~ : Bool = false,
 ) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   if json {
     buf.write_string("{\n")
     buf.write_string("  \"kind\": \"markov_blanket\",\n")
@@ -157,9 +158,9 @@ pub fn format_markov_blanket_report(
 ///|
 pub fn format_infer_report(
   report : @infer.InferReport,
-  json? : Bool = false,
+  json~ : Bool = false,
 ) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   if json {
     buf.write_string("{\n")
     buf.write_string("  \"kind\": \"infer\",\n")
@@ -226,9 +227,9 @@ pub fn format_infer_report(
 ///|
 pub fn format_mpe_report(
   report : @infer.MpeReport,
-  json? : Bool = false,
+  json~ : Bool = false,
 ) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   if json {
     buf.write_string("{\n")
     buf.write_string("  \"kind\": \"mpe\",\n")
@@ -280,9 +281,9 @@ pub fn format_mpe_report(
 pub fn format_verify_report(
   report_kind : String,
   result : @infer.VerifyResult,
-  json? : Bool = false,
+  json~ : Bool = false,
 ) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   if json {
     buf.write_string("{\n")
     buf.write_string("  \"kind\": \"verify\",\n")
@@ -314,11 +315,12 @@ pub fn format_verify_report(
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ParsedReport {
   InferRep(@infer.InferReport)
   MpeRep(@infer.MpeReport)
   DSepRep(@graph.DSepResult)
-} derive(Eq, Debug)
+}
 
 ///|
 fn parse_string_array_field(
@@ -443,7 +445,7 @@ pub fn parse_report_json(text : String) -> Result[ParsedReport, IoError] {
           }
           probs.push(val)
         }
-        marginals.push({ variable: var_name, states, probs })
+        marginals.push({ variable: var_name, states, probs, })
       }
       Ok(
         InferRep({
@@ -534,16 +536,14 @@ pub fn parse_report_json(text : String) -> Result[ParsedReport, IoError] {
             } else if es == "<-" {
               edges.push(@graph.Backward)
             } else {
-              return Err(
-                InvalidSchema("invalid witness edge direction: " + es),
-              )
+              return Err(InvalidSchema("invalid witness edge direction: " + es))
             }
           }
-          Some({ nodes, edges })
+          Some({ nodes, edges, })
         }
         _ => return Err(InvalidSchema("'witness' must be null or an object"))
       }
-      Ok(DSepRep({ x, y, given, independent, witness }))
+      Ok(DSepRep({ x, y, given, independent, witness, }))
     }
     _ => Err(InvalidSchema("unsupported report kind: " + kind))
   }

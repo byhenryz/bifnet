@@ -1,4 +1,5 @@
 ///|
+#derive(Eq)
 priv enum TokenKind {
   LBrace
   RBrace
@@ -12,13 +13,13 @@ priv enum TokenKind {
   Quoted(String)
   Atom(String)
   Eof
-} derive(Eq)
+}
 
 ///|
 priv struct Token {
   kind : TokenKind
-  line : Int
-  col : Int
+  line : Int32
+  col : Int32
 }
 
 ///|
@@ -111,7 +112,7 @@ fn lex_bif(input : String) -> Result[Array[Token], ModelError] {
       let start_col = col
       i = i + 1
       col = col + 1
-      let buf = StringBuilder::new()
+      let buf = StringBuilder::StringBuilder()
       let mut closed = false
       while i < len {
         let c = chars[i]
@@ -193,12 +194,12 @@ fn lex_bif(input : String) -> Result[Array[Token], ModelError] {
     }
     match punct {
       Some(kind) => {
-        tokens.push({ kind, line: start_line, col: start_col })
+        tokens.push({ kind, line: start_line, col: start_col, })
         i = i + 1
         col = col + 1
       }
       None => {
-        let buf = StringBuilder::new()
+        let buf = StringBuilder::StringBuilder()
         while i < len {
           let c = chars[i]
           if is_ws(c) || is_delim(c) {
@@ -222,6 +223,6 @@ fn lex_bif(input : String) -> Result[Array[Token], ModelError] {
     }
   }
 
-  tokens.push({ kind: Eof, line, col })
+  tokens.push({ kind: Eof, line, col, })
   Ok(tokens)
 }

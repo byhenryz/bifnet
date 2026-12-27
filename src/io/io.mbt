@@ -1,9 +1,10 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum IoError {
   JsonSyntax(String)
   InvalidSchema(String)
   ModelErr(@model.ModelError)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn IoError::message(self : IoError) -> String {
@@ -81,7 +82,7 @@ pub fn format_canonical_double(x : Double) -> String {
     return "0"
   }
 
-  let digits : Array[Int] = Array::make(14, 0)
+  let digits : Array[Int32] = Array::make(14, 0)
   let mut rem = scaled
   for i = 13; i >= 0; i = i - 1 {
     digits[i] = (rem % 10L).to_int()
@@ -92,7 +93,7 @@ pub fn format_canonical_double(x : Double) -> String {
     sig_len = sig_len - 1
   }
 
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   if neg {
     buf.write_char('-')
   }
@@ -101,7 +102,7 @@ pub fn format_canonical_double(x : Double) -> String {
       let int_digits = exp10 + 1
       let copy_int = if int_digits < sig_len { int_digits } else { sig_len }
       for i = 0; i < copy_int; i = i + 1 {
-        buf.write_char(Int::unsafe_to_char('0'.to_int() + digits[i]))
+        buf.write_char(Int32::unsafe_to_char('0'.to_int() + digits[i]))
       }
       for _i = copy_int; _i < int_digits; _i = _i + 1 {
         buf.write_char('0')
@@ -109,7 +110,7 @@ pub fn format_canonical_double(x : Double) -> String {
       if sig_len > int_digits {
         buf.write_char('.')
         for i = int_digits; i < sig_len; i = i + 1 {
-          buf.write_char(Int::unsafe_to_char('0'.to_int() + digits[i]))
+          buf.write_char(Int32::unsafe_to_char('0'.to_int() + digits[i]))
         }
       }
     } else {
@@ -119,15 +120,15 @@ pub fn format_canonical_double(x : Double) -> String {
         buf.write_char('0')
       }
       for i = 0; i < sig_len; i = i + 1 {
-        buf.write_char(Int::unsafe_to_char('0'.to_int() + digits[i]))
+        buf.write_char(Int32::unsafe_to_char('0'.to_int() + digits[i]))
       }
     }
   } else {
-    buf.write_char(Int::unsafe_to_char('0'.to_int() + digits[0]))
+    buf.write_char(Int32::unsafe_to_char('0'.to_int() + digits[0]))
     if sig_len > 1 {
       buf.write_char('.')
       for i = 1; i < sig_len; i = i + 1 {
-        buf.write_char(Int::unsafe_to_char('0'.to_int() + digits[i]))
+        buf.write_char(Int32::unsafe_to_char('0'.to_int() + digits[i]))
       }
     }
     buf.write_char('e')
@@ -137,11 +138,11 @@ pub fn format_canonical_double(x : Double) -> String {
 }
 
 ///|
-fn hex_digit(n : Int) -> Char {
+fn hex_digit(n : Int32) -> Char {
   if n < 10 {
-    Int::unsafe_to_char('0'.to_int() + n)
+    Int32::unsafe_to_char('0'.to_int() + n)
   } else {
-    Int::unsafe_to_char('a'.to_int() + (n - 10))
+    Int32::unsafe_to_char('a'.to_int() + (n - 10))
   }
 }
 

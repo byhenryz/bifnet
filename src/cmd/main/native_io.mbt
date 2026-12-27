@@ -6,11 +6,11 @@ suberror CliFailure {
 
 ///|
 #borrow(path, ok)
-extern "c" fn read_ffi(path : Bytes, ok : @ref.Ref[Int]) -> Bytes = "bifnet_read_file"
+extern "c" fn read_ffi(path : Bytes, ok : @ref.Ref[Int32]) -> Bytes = "bifnet_read_file"
 
 ///|
 #borrow(path, input, extra)
-extern "c" fn check_ffi(path : Bytes, input : Bytes, extra : Bytes) -> Int = "bifnet_check_destination"
+extern "c" fn check_ffi(path : Bytes, input : Bytes, extra : Bytes) -> Int32 = "bifnet_check_destination"
 
 ///|
 #borrow(path, input, extra, data)
@@ -19,14 +19,14 @@ extern "c" fn write_atomic_ffi(
   input : Bytes,
   extra : Bytes,
   data : Bytes,
-) -> Int = "bifnet_write_atomic"
+) -> Int32 = "bifnet_write_atomic"
 
 ///|
 #borrow(data)
-extern "c" fn console_ffi(data : Bytes, stderr : Int) -> Int = "bifnet_console"
+extern "c" fn console_ffi(data : Bytes, stderr : Int32) -> Int32 = "bifnet_console"
 
 ///|
-extern "c" fn exit_process(code : Int) -> Unit = "bifnet_exit"
+extern "c" fn exit_process(code : Int32) -> Unit = "bifnet_exit"
 
 ///|
 fn read_text(path : String) -> String raise CliFailure {
@@ -41,7 +41,7 @@ fn read_text(path : String) -> String raise CliFailure {
 }
 
 ///|
-fn check_out_status(status : Int, out_path : String) -> Unit raise CliFailure {
+fn check_out_status(status : Int32, out_path : String) -> Unit raise CliFailure {
   if status < 0 {
     raise InputError(
       "--out aliases an input model or report file (same device/inode): " +
@@ -84,6 +84,6 @@ fn write_atomic_file(
 }
 
 ///|
-fn write_console(text : String, stderr? : Bool = false) -> Bool {
+fn write_console(text : String, stderr~ : Bool = false) -> Bool {
   console_ffi(@utf8.encode(text), if stderr { 1 } else { 0 }) != 0
 }

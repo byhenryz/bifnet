@@ -1,14 +1,15 @@
 ///|
+#derive(Eq, Debug)
 pub(all) struct BruteforceRef {
   impossible : Bool
   log_evidence : Double
   evidence_prob : Double
   marginals : Array[Array[Double]]
-  mpe_assign : Array[Int]
+  mpe_assign : Array[Int32]
   mpe_log_joint : Double
   mpe_joint_prob : Double
   mpe_cond_prob : Double
-} derive(Eq, Debug)
+}
 
 ///|
 /// Check total joint state space `prod_i |D_i| <= 65,536` and enumerate all joint
@@ -36,8 +37,8 @@ pub fn bruteforce_reference(
     total_space = total_space * card
   }
 
-  let assign : Array[Int] = Array::make(n, 0)
-  let unobs : Array[Int] = []
+  let assign : Array[Int32] = Array::make(n, 0)
+  let unobs : Array[Int32] = []
   for i = 0; i < n; i = i + 1 {
     match ev_map.get(i) {
       Some(obs) => assign[i] = obs
@@ -51,7 +52,7 @@ pub fn bruteforce_reference(
   let mut max_log = neg_inf
   let mut sum_scaled = 0.0
   let mut best_mpe_log = neg_inf
-  let mut best_mpe_assign : Array[Int] = Array::make(n, 0)
+  let mut best_mpe_assign : Array[Int32] = Array::make(n, 0)
 
   let mut done = false
   while !done {
@@ -157,12 +158,11 @@ pub fn verify_infer_bruteforce(
   net : @model.BayesNet,
   evidence : Map[String, String],
   report : InferReport,
-  tol? : Double = 1.0e-9,
+  tol~ : Double = 1.0e-9,
 ) -> VerifyResult {
   let bf = match bruteforce_reference(net, evidence) {
     Ok(r) => r
-    Err(e) =>
-      return { passed: false, max_abs_error: 0.0, reason: e.message() }
+    Err(e) => return { passed: false, max_abs_error: 0.0, reason: e.message(), }
   }
   if bf.impossible {
     return {
@@ -215,7 +215,8 @@ pub fn verify_infer_bruteforce(
         }
     }
     let expected_states = net.vars[vid].states
-    if m.states != expected_states || m.probs.length() != expected_states.length() {
+    if m.states != expected_states ||
+      m.probs.length() != expected_states.length() {
       return {
         passed: false,
         max_abs_error: max_err,
@@ -263,7 +264,7 @@ pub fn verify_infer_bruteforce(
     }
   }
 
-  { passed: true, max_abs_error: max_err, reason: "ok" }
+  { passed: true, max_abs_error: max_err, reason: "ok", }
 }
 
 ///|
@@ -273,12 +274,11 @@ pub fn verify_mpe_bruteforce(
   net : @model.BayesNet,
   evidence : Map[String, String],
   report : MpeReport,
-  tol? : Double = 1.0e-9,
+  tol~ : Double = 1.0e-9,
 ) -> VerifyResult {
   let bf = match bruteforce_reference(net, evidence) {
     Ok(r) => r
-    Err(e) =>
-      return { passed: false, max_abs_error: 0.0, reason: e.message() }
+    Err(e) => return { passed: false, max_abs_error: 0.0, reason: e.message(), }
   }
   if bf.impossible {
     return {
@@ -289,8 +289,7 @@ pub fn verify_mpe_bruteforce(
   }
   let ev_map = match @model.resolve_evidence(net, evidence) {
     Ok(m) => m
-    Err(e) =>
-      return { passed: false, max_abs_error: 0.0, reason: e.message() }
+    Err(e) => return { passed: false, max_abs_error: 0.0, reason: e.message(), }
   }
   let n = net.num_vars()
   if report.assignment.length() != n {
@@ -300,7 +299,7 @@ pub fn verify_mpe_bruteforce(
       reason: "MPE assignment does not cover all variables",
     }
   }
-  let assign : Array[Int] = Array::make(n, 0)
+  let assign : Array[Int32] = Array::make(n, 0)
   for i = 0; i < n; i = i + 1 {
     let v = net.vars[i]
     let st_name = match report.assignment.get(v.name) {
@@ -395,7 +394,7 @@ pub fn verify_mpe_bruteforce(
     }
   }
 
-  { passed: true, max_abs_error: max_err, reason: "ok" }
+  { passed: true, max_abs_error: max_err, reason: "ok", }
 }
 
 ///|
@@ -408,8 +407,7 @@ pub fn verify_dsep_report(
 ) -> VerifyResult {
   let fresh = match @graph.d_separated(net, report.x, report.y, report.given) {
     Ok(r) => r
-    Err(e) =>
-      return { passed: false, max_abs_error: 0.0, reason: e.message() }
+    Err(e) => return { passed: false, max_abs_error: 0.0, reason: e.message(), }
   }
   if report.independent {
     if report.witness is Some(_) {
@@ -427,7 +425,7 @@ pub fn verify_dsep_report(
         fresh.witness.unwrap().format(),
       }
     }
-    return { passed: true, max_abs_error: 0.0, reason: "ok" }
+    return { passed: true, max_abs_error: 0.0, reason: "ok", }
   }
   match report.witness {
     None =>
@@ -447,10 +445,10 @@ pub fn verify_dsep_report(
               reason: "inconsistent d-separation verdict",
             }
           } else {
-            { passed: true, max_abs_error: 0.0, reason: "ok" }
+            { passed: true, max_abs_error: 0.0, reason: "ok", }
           }
         Err(err) =>
-          { passed: false, max_abs_error: 0.0, reason: err.message() }
+          { passed: false, max_abs_error: 0.0, reason: err.message(), }
       }
   }
 }

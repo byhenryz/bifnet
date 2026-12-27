@@ -1,7 +1,7 @@
 ///|
 priv struct Parser {
   tokens : Array[Token]
-  mut pos : Int
+  mut pos : Int32
 }
 
 ///|
@@ -78,8 +78,7 @@ fn Parser::skip_braced_block(self : Parser) -> Result[Unit, ModelError] {
     match tok.kind {
       LBrace => depth = depth + 1
       RBrace => depth = depth - 1
-      Eof =>
-        return Err(ParseError("unterminated '{' block at " + tok_loc(tok)))
+      Eof => return Err(ParseError("unterminated '{' block at " + tok_loc(tok)))
       _ => ()
     }
   }
@@ -120,7 +119,7 @@ fn Parser::skip_property_stmt(self : Parser) -> Result[Unit, ModelError] {
 }
 
 ///|
-fn parse_nonneg_int(s : String) -> Int? {
+fn parse_nonneg_int(s : String) -> Int32? {
   if s.is_empty() {
     return None
   }
@@ -141,10 +140,10 @@ fn parse_nonneg_int(s : String) -> Int? {
 
 ///|
 fn ascii_lower(s : String) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   for ch in s {
     if ch >= 'A' && ch <= 'Z' {
-      buf.write_char(Int::unsafe_to_char(ch.to_int() + 32))
+      buf.write_char(Int32::unsafe_to_char(ch.to_int() + 32))
     } else {
       buf.write_char(ch)
     }
@@ -173,10 +172,7 @@ fn parse_prob_token(child : String, tok : Token) -> Result[Double, ModelError] {
         _ =>
           return Err(
             ParseError(
-              "expected probability number, got '" +
-              s +
-              "' at " +
-              tok_loc(tok),
+              "expected probability number, got '" + s + "' at " + tok_loc(tok),
             ),
           )
       }
@@ -250,7 +246,9 @@ fn Parser::parse_prob_values(
 }
 
 ///|
-fn Parser::parse_variable_block(self : Parser) -> Result[RawVariable, ModelError] {
+fn Parser::parse_variable_block(
+  self : Parser,
+) -> Result[RawVariable, ModelError] {
   let name = match self.expect_name("variable name") {
     Ok(n) => n
     Err(e) => return Err(e)
@@ -380,7 +378,7 @@ fn Parser::parse_variable_block(self : Parser) -> Result[RawVariable, ModelError
   if declared_k < 2 || states.length() != declared_k {
     return Err(InvalidStateCount(name, declared_k, states.length()))
   }
-  Ok({ name, states })
+  Ok({ name, states, })
 }
 
 ///|
@@ -570,7 +568,7 @@ fn Parser::parse_probability_block(
         RowsBody(rows)
       }
   }
-  Ok({ child, parents, body })
+  Ok({ child, parents, body, })
 }
 
 ///|
@@ -579,7 +577,7 @@ pub fn parse_bif(input : String) -> Result[BayesNet, ModelError] {
     Ok(t) => t
     Err(e) => return Err(e)
   }
-  let parser : Parser = { tokens, pos: 0 }
+  let parser : Parser = { tokens, pos: 0, }
   let mut net_name = "unknown"
   let mut seen_network = false
   let raw_vars : Array[RawVariable] = []
@@ -590,9 +588,7 @@ pub fn parse_bif(input : String) -> Result[BayesNet, ModelError] {
     match tok.kind {
       Atom("network") => {
         if seen_network {
-          return Err(
-            ParseError("duplicate 'network' block at " + tok_loc(tok)),
-          )
+          return Err(ParseError("duplicate 'network' block at " + tok_loc(tok)))
         }
         seen_network = true
         net_name = match parser.expect_name("network name") {
@@ -619,11 +615,7 @@ pub fn parse_bif(input : String) -> Result[BayesNet, ModelError] {
         parsed_probs.push(rp)
       }
       _ =>
-        return Err(
-          ParseError(
-            "unexpected top-level token at " + tok_loc(tok),
-          ),
-        )
+        return Err(ParseError("unexpected top-level token at " + tok_loc(tok)))
     }
   }
 
@@ -633,12 +625,12 @@ pub fn parse_bif(input : String) -> Result[BayesNet, ModelError] {
 
   // First build variable lookup table to assemble row-major CPT tables with strict row checks.
   let vars : Array[Variable] = []
-  let var_index : Map[String, Int] = Map([])
+  let var_index : Map[String, Int32] = Map([])
   for i, rv in raw_vars {
     if var_index.contains(rv.name) {
       return Err(DuplicateVariable(rv.name))
     }
-    let state_index : Map[String, Int] = Map([])
+    let state_index : Map[String, Int32] = Map([])
     for s_idx, s_name in rv.states {
       if state_index.contains(s_name) {
         return Err(DuplicateState(rv.name, s_name))
@@ -646,11 +638,11 @@ pub fn parse_bif(input : String) -> Result[BayesNet, ModelError] {
       state_index[s_name] = s_idx
     }
     var_index[rv.name] = i
-    vars.push({ id: i, name: rv.name, states: rv.states, state_index })
+    vars.push({ id: i, name: rv.name, states: rv.states, state_index, })
   }
 
   let raw_cpts : Array[RawCpt] = []
-  let seen_prob_var : Map[Int, Bool] = Map([])
+  let seen_prob_var : Map[Int32, Bool] = Map([])
   for pp in parsed_probs {
     let child_id = match var_index.get(pp.child) {
       Some(id) => id
@@ -661,8 +653,8 @@ pub fn parse_bif(input : String) -> Result[BayesNet, ModelError] {
     }
     seen_prob_var[child_id] = true
 
-    let parent_ids : Array[Int] = []
-    let seen_parents : Map[Int, Bool] = Map([])
+    let parent_ids : Array[Int32] = []
+    let seen_parents : Map[Int32, Bool] = Map([])
     for p_name in pp.parents {
       let p_id = match var_index.get(p_name) {
         Some(id) => id
@@ -744,7 +736,7 @@ pub fn parse_bif(input : String) -> Result[BayesNet, ModelError] {
       }
     }
 
-    raw_cpts.push({ child: pp.child, parents: pp.parents, table })
+    raw_cpts.push({ child: pp.child, parents: pp.parents, table, })
   }
 
   BayesNet::from_parts(net_name, raw_vars, raw_cpts)
@@ -783,7 +775,7 @@ fn format_bif_ident(s : String) -> String {
   if !needs_bif_quoting(s) {
     return s
   }
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   buf.write_char('"')
   for ch in s {
     if ch == '"' {
@@ -806,7 +798,7 @@ fn format_bif_ident(s : String) -> String {
 
 ///|
 pub fn format_bif(net : BayesNet) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   buf.write_string("network ")
   buf.write_string(format_bif_ident(net.name))
   buf.write_string(" {\n}\n")

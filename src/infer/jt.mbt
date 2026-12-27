@@ -6,7 +6,7 @@ priv struct CalibratedJt {
 }
 
 ///|
-fn clique_contains_all(clique : Array[Int], subset : Array[Int]) -> Bool {
+fn clique_contains_all(clique : Array[Int32], subset : Array[Int32]) -> Bool {
   for v in subset {
     let mut found = false
     for c in clique {
@@ -25,8 +25,8 @@ fn clique_contains_all(clique : Array[Int], subset : Array[Int]) -> Bool {
 ///|
 fn calibrate_junction_tree(
   net : @model.BayesNet,
-  ev_map : Map[Int, Int],
-  max_table : Int,
+  ev_map : Map[Int32, Int32],
+  max_table : Int32,
 ) -> Result[CalibratedJt, InferError] {
   if max_table < 1 {
     return Err(InvalidLimit(max_table))
@@ -48,7 +48,7 @@ fn calibrate_junction_tree(
   let n = net.num_vars()
   for var_id = 0; var_id < n; var_id = var_id + 1 {
     let cpt = net.cpts[var_id]
-    let family : Array[Int] = cpt.parents.copy()
+    let family : Array[Int32] = cpt.parents.copy()
     family.push(cpt.child)
     let mut assigned = -1
     for c = 0; c < m; c = c + 1 {
@@ -99,16 +99,16 @@ fn calibrate_junction_tree(
   // two-pass Shafer-Shenoy (Collect -> Distribute).
   for comp in jt.components {
     let root = comp[0]
-    let parent : Map[Int, Int] = Map([])
-    let parent_sepset : Map[Int, Array[Int]] = Map([])
-    let tree_children : Map[Int, Array[(Int, Array[Int])]] = Map([])
-    let preorder : Array[Int] = []
+    let parent : Map[Int32, Int32] = Map([])
+    let parent_sepset : Map[Int32, Array[Int32]] = Map([])
+    let tree_children : Map[Int32, Array[(Int32, Array[Int32])]] = Map([])
+    let preorder : Array[Int32] = []
 
     for c in comp {
       tree_children[c] = []
     }
-    let queue : Array[Int] = [root]
-    let visited : Map[Int, Bool] = Map([])
+    let queue : Array[Int32] = [root]
+    let visited : Map[Int32, Bool] = Map([])
     visited[root] = true
     let mut head = 0
     while head < queue.length() {
@@ -131,7 +131,7 @@ fn calibrate_junction_tree(
     }
 
     // Pass 1: Collect (leaves -> root).
-    let msg_to_parent : Map[Int, Factor] = Map([])
+    let msg_to_parent : Map[Int32, Factor] = Map([])
     for idx = preorder.length() - 1; idx >= 0; idx = idx - 1 {
       let c = preorder[idx]
       if c == root {
@@ -157,7 +157,7 @@ fn calibrate_junction_tree(
     }
 
     // Pass 2: Distribute (root -> leaves) using prefix/suffix products.
-    let msg_from_parent : Map[Int, Factor] = Map([])
+    let msg_from_parent : Map[Int32, Factor] = Map([])
     for c in preorder {
       let ch_list = tree_children.get(c).unwrap()
       let base = if c == root {
@@ -265,7 +265,11 @@ fn calibrate_junction_tree(
   for c = 0; c < m; c = c + 1 {
     final_beliefs.push(beliefs[c].unwrap())
   }
-  Ok({ structure: jt, beliefs: final_beliefs, log_evidence: total_log_evidence })
+  Ok({
+    structure: jt,
+    beliefs: final_beliefs,
+    log_evidence: total_log_evidence,
+  })
 }
 
 ///|
@@ -275,7 +279,7 @@ pub fn infer_jt(
   net : @model.BayesNet,
   queries : Array[String],
   evidence : Map[String, String],
-  max_table? : Int = default_max_table_size,
+  max_table~ : Int32 = default_max_table_size,
 ) -> Result[InferReport, InferError] {
   if max_table < 1 {
     return Err(InvalidLimit(max_table))
@@ -314,11 +318,7 @@ pub fn infer_jt(
       Some(p) => p
       None => return Err(ImpossibleEvidence("evidence has zero probability"))
     }
-    marginals.push({
-      variable: q_var.name,
-      states: q_var.states.copy(),
-      probs,
-    })
+    marginals.push({ variable: q_var.name, states: q_var.states.copy(), probs, })
   }
 
   Ok({
@@ -337,7 +337,7 @@ pub fn infer_jt(
 pub fn jt_calibrate_diagnostics(
   net : @model.BayesNet,
   evidence : Map[String, String],
-  max_table? : Int = default_max_table_size,
+  max_table~ : Int32 = default_max_table_size,
 ) -> Result[JtDiagnostics, InferError] {
   let ev_map = match @model.resolve_evidence(net, evidence) {
     Ok(m) => m

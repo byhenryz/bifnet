@@ -3,18 +3,18 @@ let neg_inf : Double = -1.0 / 0.0
 
 ///|
 priv struct LogFactor {
-  vars : Array[Int]
-  cards : Array[Int]
-  strides : Array[Int]
+  vars : Array[Int32]
+  cards : Array[Int32]
+  strides : Array[Int32]
   values : Array[Double]
 }
 
 ///|
 priv struct Backpointer {
-  elim_var : Int
-  dep_vars : Array[Int]
-  dep_strides : Array[Int]
-  argmax : Array[Int]
+  elim_var : Int32
+  dep_vars : Array[Int32]
+  dep_strides : Array[Int32]
+  argmax : Array[Int32]
 }
 
 ///|
@@ -34,18 +34,18 @@ fn prob_to_log(p : Double) -> Double {
 ///|
 fn log_factor_from_cpt(
   net : @model.BayesNet,
-  var_id : Int,
-  ev_map : Map[Int, Int],
-  max_table : Int,
+  var_id : Int32,
+  ev_map : Map[Int32, Int32],
+  max_table : Int32,
 ) -> Result[LogFactor, InferError] {
   let cpt = net.cpts[var_id]
-  let orig_vars : Array[Int] = cpt.parents.copy()
+  let orig_vars : Array[Int32] = cpt.parents.copy()
   orig_vars.push(cpt.child)
   let k = orig_vars.length()
   let orig_cards = orig_vars.map(v => net.vars[v].states.length())
   let orig_strides = compute_strides(orig_cards)
 
-  let out_vars : Array[Int] = []
+  let out_vars : Array[Int32] = []
   let mut fixed_offset = 0
   for i = 0; i < k; i = i + 1 {
     let v = orig_vars[i]
@@ -62,7 +62,7 @@ fn log_factor_from_cpt(
   let m = out_vars.length()
   let out_cards = out_vars.map(v => net.vars[v].states.length())
   let out_strides = compute_strides(out_cards)
-  let axis_orig_stride : Array[Int] = Array::make(m, 0)
+  let axis_orig_stride : Array[Int32] = Array::make(m, 0)
   for pos = 0; pos < m; pos = pos + 1 {
     let target_v = out_vars[pos]
     for i = 0; i < k; i = i + 1 {
@@ -74,7 +74,7 @@ fn log_factor_from_cpt(
   }
 
   let out_vals : Array[Double] = Array::make(out_size, neg_inf)
-  let coords : Array[Int] = Array::make(m, 0)
+  let coords : Array[Int32] = Array::make(m, 0)
   let mut cpt_idx = fixed_offset
   for out_idx = 0; out_idx < out_size; out_idx = out_idx + 1 {
     out_vals[out_idx] = prob_to_log(cpt.table[cpt_idx])
@@ -91,7 +91,12 @@ fn log_factor_from_cpt(
     }
   }
 
-  Ok({ vars: out_vars, cards: out_cards, strides: out_strides, values: out_vals })
+  Ok({
+    vars: out_vars,
+    cards: out_cards,
+    strides: out_strides,
+    values: out_vals,
+  })
 }
 
 ///|
@@ -99,7 +104,7 @@ fn log_factor_add(
   net : @model.BayesNet,
   a : LogFactor,
   b : LogFactor,
-  max_table : Int,
+  max_table : Int32,
 ) -> Result[LogFactor, InferError] {
   let out_vars = union_sorted(a.vars, b.vars)
   let out_size = match checked_table_size(net, out_vars, max_table) {
@@ -110,8 +115,8 @@ fn log_factor_add(
   let out_cards = out_vars.map(v => net.vars[v].states.length())
   let out_strides = compute_strides(out_cards)
 
-  let stride_a : Array[Int] = Array::make(m, 0)
-  let stride_b : Array[Int] = Array::make(m, 0)
+  let stride_a : Array[Int32] = Array::make(m, 0)
+  let stride_b : Array[Int32] = Array::make(m, 0)
   let mut ia = 0
   let mut ib = 0
   for pos = 0; pos < m; pos = pos + 1 {
@@ -127,7 +132,7 @@ fn log_factor_add(
   }
 
   let out_vals : Array[Double] = Array::make(out_size, neg_inf)
-  let coords : Array[Int] = Array::make(m, 0)
+  let coords : Array[Int32] = Array::make(m, 0)
   let mut idx_a = 0
   let mut idx_b = 0
   for out_idx = 0; out_idx < out_size; out_idx = out_idx + 1 {
@@ -153,11 +158,16 @@ fn log_factor_add(
     }
   }
 
-  Ok({ vars: out_vars, cards: out_cards, strides: out_strides, values: out_vals })
+  Ok({
+    vars: out_vars,
+    cards: out_cards,
+    strides: out_strides,
+    values: out_vals,
+  })
 }
 
 ///|
-fn log_factor_contains(f : LogFactor, target : Int) -> Bool {
+fn log_factor_contains(f : LogFactor, target : Int32) -> Bool {
   for v in f.vars {
     if v == target {
       return true
@@ -170,10 +180,10 @@ fn log_factor_contains(f : LogFactor, target : Int) -> Bool {
 fn add_log_factor_list(
   net : @model.BayesNet,
   factors : Array[LogFactor],
-  max_table : Int,
+  max_table : Int32,
 ) -> Result[LogFactor, InferError] {
   if factors.is_empty() {
-    return Ok({ vars: [], cards: [], strides: [], values: [0.0] })
+    return Ok({ vars: [], cards: [], strides: [], values: [0.0], })
   }
   let ordered = factors.copy()
   ordered.sort_by((a, b) => {
@@ -197,9 +207,9 @@ fn add_log_factor_list(
 fn log_factor_max_out(
   net : @model.BayesNet,
   f : LogFactor,
-  elim : Int,
+  elim : Int32,
 ) -> (LogFactor, Backpointer, Bool) {
-  let keep_vars : Array[Int] = []
+  let keep_vars : Array[Int32] = []
   let mut elim_pos = -1
   for pos = 0; pos < f.vars.length(); pos = pos + 1 {
     if f.vars[pos] == elim {
@@ -217,7 +227,7 @@ fn log_factor_max_out(
 
   let elim_card = f.cards[elim_pos]
   let elim_stride = f.strides[elim_pos]
-  let f_stride_for_out : Array[Int] = []
+  let f_stride_for_out : Array[Int32] = []
   for pos = 0; pos < f.vars.length(); pos = pos + 1 {
     if pos != elim_pos {
       f_stride_for_out.push(f.strides[pos])
@@ -225,9 +235,9 @@ fn log_factor_max_out(
   }
 
   let out_vals : Array[Double] = Array::make(out_size, neg_inf)
-  let argmax : Array[Int] = Array::make(out_size, 0)
+  let argmax : Array[Int32] = Array::make(out_size, 0)
   let m = keep_vars.length()
-  let coords : Array[Int] = Array::make(m, 0)
+  let coords : Array[Int32] = Array::make(m, 0)
   let mut base_f_idx = 0
   let mut had_tie = false
 
@@ -288,7 +298,7 @@ fn log_factor_max_out(
 }
 
 ///|
-fn canonical_log_joint(net : @model.BayesNet, assign : Array[Int]) -> Double {
+fn canonical_log_joint(net : @model.BayesNet, assign : Array[Int32]) -> Double {
   let mut total = 0.0
   for i = 0; i < net.num_vars(); i = i + 1 {
     let p = net.cpt_prob(i, assign)
@@ -303,9 +313,9 @@ fn canonical_log_joint(net : @model.BayesNet, assign : Array[Int]) -> Double {
 ///|
 fn run_max_product_ve(
   net : @model.BayesNet,
-  ev_map : Map[Int, Int],
-  max_table : Int,
-) -> Result[(Array[Int], Double, Bool), InferError] {
+  ev_map : Map[Int32, Int32],
+  max_table : Int32,
+) -> Result[(Array[Int32], Double, Bool), InferError] {
   let n = net.num_vars()
   let mut pool : Array[LogFactor] = []
   for i = 0; i < n; i = i + 1 {
@@ -332,7 +342,7 @@ fn run_max_product_ve(
     pool.push(lf)
   }
 
-  let elim_vars : Array[Int] = []
+  let elim_vars : Array[Int32] = []
   for i = 0; i < n; i = i + 1 {
     if !ev_map.contains(i) {
       elim_vars.push(i)
@@ -366,7 +376,7 @@ fn run_max_product_ve(
     }
     if with_v.is_empty() {
       // Variable did not appear in any factor (should not happen for unobserved var).
-      bps.push({ elim_var: v, dep_vars: [], dep_strides: [], argmax: [0] })
+      bps.push({ elim_var: v, dep_vars: [], dep_strides: [], argmax: [0], })
       continue
     }
     let combined = match add_log_factor_list(net, with_v, max_table) {
@@ -394,7 +404,7 @@ fn run_max_product_ve(
     )
   }
 
-  let assign : Array[Int] = Array::make(n, 0)
+  let assign : Array[Int32] = Array::make(n, 0)
   for k, v in ev_map {
     assign[k] = v
   }
@@ -424,7 +434,7 @@ fn run_max_product_ve(
 pub fn solve_mpe(
   net : @model.BayesNet,
   evidence : Map[String, String],
-  max_table? : Int = default_max_table_size,
+  max_table~ : Int32 = default_max_table_size,
 ) -> Result[MpeReport, InferError] {
   if max_table < 1 {
     return Err(InvalidLimit(max_table))
@@ -447,7 +457,7 @@ pub fn solve_mpe(
   if had_tie {
     let tie_tol = 1.0e-13 *
       (if opt_log.abs() > 1.0 { opt_log.abs() } else { 1.0 })
-    let fixed : Map[Int, Int] = Map([])
+    let fixed : Map[Int32, Int32] = Map([])
     for k, v in ev_map {
       fixed[k] = v
     }

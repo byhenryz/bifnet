@@ -1,6 +1,6 @@
 import {
   "moonbitlang/core/json",
-  "byhenryz/bifnet/graph",
-  "byhenryz/bifnet/infer",
-  "byhenryz/bifnet/model",
+  "z2823253773-p/bifnet/graph",
+  "z2823253773-p/bifnet/infer",
+  "z2823253773-p/bifnet/model",
 }

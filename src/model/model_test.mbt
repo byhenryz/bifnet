@@ -107,7 +107,7 @@ let asia_bif : String =
 
 ///|
 test "parse burglary-alarm and verify structure and kahn topo order" {
-  let net = match parse_bif(burglary_bif) {
+  let net = match @model.parse_bif(burglary_bif) {
     Ok(n) => n
     Err(e) => fail("expected ok, got: " + e.message())
   }
@@ -123,7 +123,7 @@ test "parse burglary-alarm and verify structure and kahn topo order" {
 
 ///|
 test "parse asia and roundtrip format_bif" {
-  let net = match parse_bif(asia_bif) {
+  let net = match @model.parse_bif(asia_bif) {
     Ok(n) => n
     Err(e) => fail("expected ok, got: " + e.message())
   }
@@ -133,8 +133,8 @@ test "parse asia and roundtrip format_bif" {
   assert_eq(net.topo_names(), [
     "asia", "smoke", "bronc", "lung", "tub", "either", "dysp", "xray",
   ])
-  let serialized = format_bif(net)
-  let reparsed = match parse_bif(serialized) {
+  let serialized = @model.format_bif(net)
+  let reparsed = match @model.parse_bif(serialized) {
     Ok(n) => n
     Err(e) => fail("roundtrip failed: " + e.message())
   }
@@ -166,7 +166,7 @@ test "parse quoted names, special bnlearn state tokens, and conditional table" {
     #|probability ( Outcome | Age ) {
     #|  table 0.1, 0.9, 0.4, 0.6, 0.8, 0.2;
     #|}
-  let net = match parse_bif(bif) {
+  let net = match @model.parse_bif(bif) {
     Ok(n) => n
     Err(e) => fail("expected ok, got: " + e.message())
   }
@@ -177,7 +177,7 @@ test "parse quoted names, special bnlearn state tokens, and conditional table" {
   assert_eq(net.cpt_prob(2, [0, 1, 0]), 0.4)
   assert_eq(net.cpt_prob(2, [0, 2, 1]), 0.2)
   // Roundtrip preserves quoted names and special tokens
-  let reparsed = match parse_bif(format_bif(net)) {
+  let reparsed = match @model.parse_bif(@model.format_bif(net)) {
     Ok(n) => n
     Err(e) => fail("roundtrip failed: " + e.message())
   }
@@ -190,7 +190,7 @@ test "preserve raw probabilities within 1e-6 without silent renormalization" {
     #|network approx {}
     #|variable X { type discrete [ 2 ] { a, b }; }
     #|probability ( X ) { table 0.5, 0.4999995; }
-  let net = match parse_bif(bif) {
+  let net = match @model.parse_bif(bif) {
     Ok(n) => n
     Err(e) => fail("expected ok within 1e-6, got: " + e.message())
   }
@@ -210,7 +210,7 @@ test "reject invalid models (R3)" {
     #|  (t) 0.5, 0.5;
     #|  (f) 0.5, 0.5;
     #|}
-  assert_eq(parse_bif(self_loop), Err(CycleDetected(["A", "A"])))
+  assert_eq(@model.parse_bif(self_loop), Err(CycleDetected(["A", "A"])))
 
   // 2. 3-node directed cycle
   let cycle3 =
@@ -221,7 +221,7 @@ test "reject invalid models (R3)" {
     #|probability ( A | C ) { (t) 0.5, 0.5; (f) 0.5, 0.5; }
     #|probability ( B | A ) { (t) 0.5, 0.5; (f) 0.5, 0.5; }
     #|probability ( C | B ) { (t) 0.5, 0.5; (f) 0.5, 0.5; }
-  assert_eq(parse_bif(cycle3), Err(CycleDetected(["A", "B", "C", "A"])))
+  assert_eq(@model.parse_bif(cycle3), Err(CycleDetected(["A", "B", "C", "A"])))
 
   // 3. Duplicate variable
   let dup_var =
@@ -229,34 +229,34 @@ test "reject invalid models (R3)" {
     #|variable A { type discrete [ 2 ] { t, f }; }
     #|variable A { type discrete [ 2 ] { t, f }; }
     #|probability ( A ) { table 0.5, 0.5; }
-  assert_eq(parse_bif(dup_var), Err(DuplicateVariable("A")))
+  assert_eq(@model.parse_bif(dup_var), Err(DuplicateVariable("A")))
 
   // 4. Duplicate state
   let dup_state =
     #|network g {}
     #|variable A { type discrete [ 2 ] { t, t }; }
     #|probability ( A ) { table 0.5, 0.5; }
-  assert_eq(parse_bif(dup_state), Err(DuplicateState("A", "t")))
+  assert_eq(@model.parse_bif(dup_state), Err(DuplicateState("A", "t")))
 
   // 5. Invalid state count (k < 2 and mismatch)
   let one_state =
     #|network g {}
     #|variable A { type discrete [ 1 ] { t }; }
     #|probability ( A ) { table 1.0; }
-  assert_eq(parse_bif(one_state), Err(InvalidStateCount("A", 1, 1)))
+  assert_eq(@model.parse_bif(one_state), Err(InvalidStateCount("A", 1, 1)))
 
   let mismatch_k =
     #|network g {}
     #|variable A { type discrete [ 3 ] { t, f }; }
     #|probability ( A ) { table 0.5, 0.5; }
-  assert_eq(parse_bif(mismatch_k), Err(InvalidStateCount("A", 3, 2)))
+  assert_eq(@model.parse_bif(mismatch_k), Err(InvalidStateCount("A", 3, 2)))
 
   // 6. Undeclared parent
   let unknown_parent =
     #|network g {}
     #|variable A { type discrete [ 2 ] { t, f }; }
     #|probability ( A | Ghost ) { (t) 0.5, 0.5; (f) 0.5, 0.5; }
-  assert_eq(parse_bif(unknown_parent), Err(UnknownVariable("Ghost")))
+  assert_eq(@model.parse_bif(unknown_parent), Err(UnknownVariable("Ghost")))
 
   // 7. Duplicate parent
   let dup_parent =
@@ -267,7 +267,7 @@ test "reject invalid models (R3)" {
     #|probability ( A | P, P ) {
     #|  (t, t) 0.5, 0.5; (t, f) 0.5, 0.5; (f, t) 0.5, 0.5; (f, f) 0.5, 0.5;
     #|}
-  assert_eq(parse_bif(dup_parent), Err(DuplicateParent("A", "P")))
+  assert_eq(@model.parse_bif(dup_parent), Err(DuplicateParent("A", "P")))
 
   // 8. Missing parent combination
   let missing_row =
@@ -276,7 +276,10 @@ test "reject invalid models (R3)" {
     #|variable A { type discrete [ 2 ] { t, f }; }
     #|probability ( P ) { table 0.5, 0.5; }
     #|probability ( A | P ) { (t) 0.5, 0.5; }
-  assert_eq(parse_bif(missing_row), Err(MissingParentAssignment("A", "(f)")))
+  assert_eq(
+    @model.parse_bif(missing_row),
+    Err(MissingParentAssignment("A", "(f)")),
+  )
 
   // 9. Duplicate parent combination
   let dup_row =
@@ -285,33 +288,42 @@ test "reject invalid models (R3)" {
     #|variable A { type discrete [ 2 ] { t, f }; }
     #|probability ( P ) { table 0.5, 0.5; }
     #|probability ( A | P ) { (t) 0.5, 0.5; (t) 0.4, 0.6; }
-  assert_eq(parse_bif(dup_row), Err(DuplicateParentAssignment("A", "(t)")))
+  assert_eq(
+    @model.parse_bif(dup_row),
+    Err(DuplicateParentAssignment("A", "(t)")),
+  )
 
   // 10. Negative / >1 / NaN probability
   let neg_prob =
     #|network g {}
     #|variable A { type discrete [ 2 ] { t, f }; }
     #|probability ( A ) { table -0.1, 1.1; }
-  assert_true(parse_bif(neg_prob) is Err(InvalidProbabilityValue("A", _)))
+  assert_true(
+    @model.parse_bif(neg_prob) is Err(InvalidProbabilityValue("A", _)),
+  )
 
   let over_one =
     #|network g {}
     #|variable A { type discrete [ 2 ] { t, f }; }
     #|probability ( A ) { table 1.2, 0.0; }
-  assert_true(parse_bif(over_one) is Err(InvalidProbabilityValue("A", _)))
+  assert_true(
+    @model.parse_bif(over_one) is Err(InvalidProbabilityValue("A", _)),
+  )
 
   let nan_prob =
     #|network g {}
     #|variable A { type discrete [ 2 ] { t, f }; }
     #|probability ( A ) { table NaN, 1.0; }
-  assert_true(parse_bif(nan_prob) is Err(InvalidProbabilityValue("A", _)))
+  assert_true(
+    @model.parse_bif(nan_prob) is Err(InvalidProbabilityValue("A", _)),
+  )
 
   // 11. Row sum deviation > 1e-6
   let bad_sum =
     #|network g {}
     #|variable A { type discrete [ 2 ] { t, f }; }
     #|probability ( A ) { table 0.5, 0.500002; }
-  assert_true(parse_bif(bad_sum) is Err(RowSumError("A", _, _)))
+  assert_true(@model.parse_bif(bad_sum) is Err(RowSumError("A", _, _)))
 
   // 12. Missing probability block & duplicate probability block
   let missing_prob =
@@ -319,17 +331,17 @@ test "reject invalid models (R3)" {
     #|variable A { type discrete [ 2 ] { t, f }; }
     #|variable B { type discrete [ 2 ] { t, f }; }
     #|probability ( A ) { table 0.5, 0.5; }
-  assert_eq(parse_bif(missing_prob), Err(MissingProbability("B")))
+  assert_eq(@model.parse_bif(missing_prob), Err(MissingProbability("B")))
 
   let dup_prob =
     #|network g {}
     #|variable A { type discrete [ 2 ] { t, f }; }
     #|probability ( A ) { table 0.5, 0.5; }
     #|probability ( A ) { table 0.5, 0.5; }
-  assert_eq(parse_bif(dup_prob), Err(DuplicateProbability("A")))
+  assert_eq(@model.parse_bif(dup_prob), Err(DuplicateProbability("A")))
 
   // 13. Unterminated block comment
-  assert_true(parse_bif("/* oops") is Err(LexError(_)))
+  assert_true(@model.parse_bif("/* oops") is Err(LexError(_)))
 }
 
 ///|
@@ -340,29 +352,32 @@ test "evidence parsing: key=val, special state with >=, json, and error cases" {
     #|variable Y { type discrete [ 2 ] { T, F }; }
     #|probability ( X ) { table 0.5, 0.5; }
     #|probability ( Y | X ) { (<7.5) 0.2, 0.8; (>=7.5) 0.9, 0.1; }
-  let net = match parse_bif(bif) {
+  let net = match @model.parse_bif(bif) {
     Ok(n) => n
     Err(e) => fail(e.message())
   }
-  assert_eq(parse_evidence(net, ""), Ok(Map([])))
+  assert_eq(@model.parse_evidence(net, ""), Ok(Map([])))
   assert_eq(
-    parse_evidence(net, "X=>=7.5, Y=T"),
+    @model.parse_evidence(net, "X=>=7.5, Y=T"),
     Ok({ "X": ">=7.5", "Y": "T" }),
   )
   assert_eq(
-    parse_evidence(net, "{\"X\": \"<7.5\", \"Y\": \"F\"}"),
+    @model.parse_evidence(net, "{\"X\": \"<7.5\", \"Y\": \"F\"}"),
     Ok({ "X": "<7.5", "Y": "F" }),
   )
-  assert_eq(parse_evidence(net, "Z=T"), Err(UnknownVariable("Z")))
-  assert_eq(parse_evidence(net, "Y=Maybe"), Err(UnknownState("Y", "Maybe")))
+  assert_eq(@model.parse_evidence(net, "Z=T"), Err(UnknownVariable("Z")))
   assert_eq(
-    parse_evidence(net, "Y=T, Y=F"),
+    @model.parse_evidence(net, "Y=Maybe"),
+    Err(UnknownState("Y", "Maybe")),
+  )
+  assert_eq(
+    @model.parse_evidence(net, "Y=T, Y=F"),
     Err(ConflictingEvidence("Y", "T", "F")),
   )
   assert_eq(
-    parse_evidence(net, "{\"Y\": \"T\", \"Y\": \"F\"}"),
+    @model.parse_evidence(net, "{\"Y\": \"T\", \"Y\": \"F\"}"),
     Err(ConflictingEvidence("Y", "T", "F")),
   )
   // Idempotent duplicate same state is fine
-  assert_eq(parse_evidence(net, "Y=T, Y=T"), Ok({ "Y": "T" }))
+  assert_eq(@model.parse_evidence(net, "Y=T, Y=T"), Ok({ "Y": "T" }))
 }

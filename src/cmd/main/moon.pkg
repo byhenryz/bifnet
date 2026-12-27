@@ -2,10 +2,10 @@ import {
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
   "moonbitlang/core/ref",
-  "byhenryz/bifnet/graph",
-  "byhenryz/bifnet/infer",
-  "byhenryz/bifnet/io",
-  "byhenryz/bifnet/model",
+  "z2823253773-p/bifnet/graph",
+  "z2823253773-p/bifnet/infer",
+  "z2823253773-p/bifnet/io",
+  "z2823253773-p/bifnet/model",
 }
 
 supported_targets = "native"

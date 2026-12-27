@@ -19,22 +19,22 @@ let burglary_bif : String =
 
 ///|
 test "canonical double formatting determinism across edge values" {
-  assert_eq(format_canonical_double(0.0), "0")
-  assert_eq(format_canonical_double(-0.0), "0")
-  assert_eq(format_canonical_double(1.0), "1")
-  assert_eq(format_canonical_double(0.5), "0.5")
-  assert_eq(format_canonical_double(0.002084100239), "0.002084100239")
-  assert_eq(format_canonical_double(12345.6789), "12345.6789")
-  assert_eq(format_canonical_double(-6.17341763598587), "-6.1734176359859")
-  assert_eq(format_canonical_double(1.0e-25), "1e-25")
-  assert_eq(format_canonical_double(0.0 / 0.0), "null")
+  assert_eq(@io.format_canonical_double(0.0), "0")
+  assert_eq(@io.format_canonical_double(-0.0), "0")
+  assert_eq(@io.format_canonical_double(1.0), "1")
+  assert_eq(@io.format_canonical_double(0.5), "0.5")
+  assert_eq(@io.format_canonical_double(0.002084100239), "0.002084100239")
+  assert_eq(@io.format_canonical_double(12345.6789), "12345.6789")
+  assert_eq(@io.format_canonical_double(-6.17341763598587), "-6.1734176359859")
+  assert_eq(@io.format_canonical_double(1.0e-25), "1e-25")
+  assert_eq(@io.format_canonical_double(0.0 / 0.0), "null")
 }
 
 ///|
 test "JSON model roundtrip and auto-detection" {
-  let net = parse_model_auto(burglary_bif).unwrap()
-  let json_text = format_model_json(net)
-  let reparsed = parse_model_auto(json_text).unwrap()
+  let net = @io.parse_model_auto(burglary_bif).unwrap()
+  let json_text = @io.format_model_json(net)
+  let reparsed = @io.parse_model_auto(json_text).unwrap()
   assert_eq(reparsed, net)
 }
 
@@ -44,14 +44,16 @@ test "report JSON roundtrip and byte-for-byte canonical determinism across targe
   let ev : Map[String, String] = { "J": "T", "M": "T" }
 
   // Validate summary
-  let summary = summarize_network(net)
-  let val_json = format_validate_report(summary, json=true)
+  let summary = @io.summarize_network(net)
+  let val_json = @io.format_validate_report(summary, json=true)
   assert_true(val_json.contains("\"treewidth_upper\": 2"))
-  assert_true(val_json.contains("\"topo_order\": [\"B\", \"E\", \"A\", \"J\", \"M\"]"))
+  assert_true(
+    val_json.contains("\"topo_order\": [\"B\", \"E\", \"A\", \"J\", \"M\"]"),
+  )
 
   // Infer report roundtrip + verify
   let inf = @infer.infer_jt(net, ["B", "E", "A"], ev).unwrap()
-  let inf_json = format_infer_report(inf, json=true)
+  let inf_json = @io.format_infer_report(inf, json=true)
   let expected_inf_json =
     #|{
     #|  "kind": "infer",
@@ -80,7 +82,7 @@ test "report JSON roundtrip and byte-for-byte canonical determinism across targe
     #|
   // Exact byte-for-byte snapshot verified on Native, JS, AND Wasm-GC!
   assert_eq(inf_json, expected_inf_json)
-  match parse_report_json(inf_json) {
+  match @io.parse_report_json(inf_json) {
     Ok(InferRep(decoded)) => {
       let vr = @infer.verify_infer_bruteforce(net, ev, decoded)
       assert_true(vr.passed)
@@ -90,8 +92,8 @@ test "report JSON roundtrip and byte-for-byte canonical determinism across targe
 
   // MPE report roundtrip + verify
   let mpe = @infer.solve_mpe(net, ev).unwrap()
-  let mpe_json = format_mpe_report(mpe, json=true)
-  match parse_report_json(mpe_json) {
+  let mpe_json = @io.format_mpe_report(mpe, json=true)
+  match @io.parse_report_json(mpe_json) {
     Ok(MpeRep(decoded)) => {
       let vr = @infer.verify_mpe_bruteforce(net, ev, decoded)
       assert_true(vr.passed)
@@ -101,8 +103,8 @@ test "report JSON roundtrip and byte-for-byte canonical determinism across targe
 
   // DSep report roundtrip + verify
   let ds = @graph.d_separated(net, ["B"], ["E"], ["J"]).unwrap()
-  let ds_json = format_dsep_report(ds, json=true)
-  match parse_report_json(ds_json) {
+  let ds_json = @io.format_dsep_report(ds, json=true)
+  match @io.parse_report_json(ds_json) {
     Ok(DSepRep(decoded)) => {
       assert_eq(decoded, ds)
       assert_true(@infer.verify_dsep_report(net, decoded).passed)

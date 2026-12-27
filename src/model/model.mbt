@@ -4,7 +4,7 @@ pub fn version() -> String {
 }
 
 ///|
-pub fn lex_compare(a : String, b : String) -> Int {
+pub fn lex_compare(a : String, b : String) -> Int32 {
   let la = a.length()
   let lb = b.length()
   let min_len = if la < lb { la } else { lb }
@@ -28,12 +28,13 @@ pub fn is_finite(x : Double) -> Bool {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ModelError {
   LexError(String)
   ParseError(String)
   DuplicateVariable(String)
   DuplicateState(String, String)
-  InvalidStateCount(String, Int, Int)
+  InvalidStateCount(String, Int32, Int32)
   MissingProbability(String)
   DuplicateProbability(String)
   UnknownVariable(String)
@@ -46,7 +47,7 @@ pub(all) enum ModelError {
   CycleDetected(Array[String])
   ConflictingEvidence(String, String, String)
   InvalidEvidence(String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ModelError::message(self : ModelError) -> String {
@@ -111,66 +112,71 @@ pub fn ModelError::message(self : ModelError) -> String {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct Variable {
-  id : Int
+  id : Int32
   name : String
   states : Array[String]
-  state_index : Map[String, Int]
-} derive(Eq, Debug)
+  state_index : Map[String, Int32]
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct Cpt {
-  child : Int
-  parents : Array[Int]
+  child : Int32
+  parents : Array[Int32]
   /// Row-major over parents (parent 0 slowest .. parent k-1 fastest), child state fastest.
   table : Array[Double]
   max_row_err : Double
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct BayesNet {
   name : String
   vars : Array[Variable]
-  var_index : Map[String, Int]
+  var_index : Map[String, Int32]
   cpts : Array[Cpt]
   /// Outgoing children per variable, sorted lexicographically by variable name.
-  children : Array[Array[Int]]
+  children : Array[Array[Int32]]
   /// Deterministic Kahn topological order (lexicographically smallest variable name first).
-  topo_order : Array[Int]
-  edge_count : Int
-  max_in_degree : Int
+  topo_order : Array[Int32]
+  edge_count : Int32
+  max_in_degree : Int32
   max_cpt_row_error : Double
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct RawVariable {
   name : String
   states : Array[String]
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct RawCpt {
   child : String
   parents : Array[String]
   table : Array[Double]
-} derive(Eq, Debug)
+}
 
 ///|
-pub fn BayesNet::num_vars(self : BayesNet) -> Int {
+pub fn BayesNet::num_vars(self : BayesNet) -> Int32 {
   self.vars.length()
 }
 
 ///|
-pub fn BayesNet::var_id(self : BayesNet, name : String) -> Int? {
+pub fn BayesNet::var_id(self : BayesNet, name : String) -> Int32? {
   self.var_index.get(name)
 }
 
 ///|
 pub fn BayesNet::state_id(
   self : BayesNet,
-  var_id : Int,
+  var_id : Int32,
   state_name : String,
-) -> Int? {
+) -> Int32? {
   if var_id < 0 || var_id >= self.vars.length() {
     return None
   }
@@ -185,8 +191,8 @@ pub fn BayesNet::topo_names(self : BayesNet) -> Array[String] {
 ///|
 pub fn BayesNet::cpt_prob(
   self : BayesNet,
-  child : Int,
-  assignment : Array[Int],
+  child : Int32,
+  assignment : Array[Int32],
 ) -> Double {
   let cpt = self.cpts[child]
   let mut row_idx = 0
@@ -200,8 +206,8 @@ pub fn BayesNet::cpt_prob(
 ///|
 pub fn format_parent_tuple(
   vars : Array[Variable],
-  parents : Array[Int],
-  row_idx : Int,
+  parents : Array[Int32],
+  row_idx : Int32,
 ) -> String {
   if parents.is_empty() {
     return "(prior)"
@@ -222,9 +228,9 @@ pub fn format_parent_tuple(
 ///|
 fn checked_parent_combos(
   vars : Array[Variable],
-  parents : Array[Int],
+  parents : Array[Int32],
   child_name : String,
-) -> Result[Int, ModelError] {
+) -> Result[Int32, ModelError] {
   let limit = 100_000_000
   let mut total = 1
   for p in parents {
@@ -248,10 +254,12 @@ pub fn BayesNet::from_parts(
   raw_cpts : Array[RawCpt],
 ) -> Result[BayesNet, ModelError] {
   if raw_vars.is_empty() {
-    return Err(ParseError("Bayesian network must declare at least one variable"))
+    return Err(
+      ParseError("Bayesian network must declare at least one variable"),
+    )
   }
   let vars : Array[Variable] = []
-  let var_index : Map[String, Int] = Map([])
+  let var_index : Map[String, Int32] = Map([])
   for i, rv in raw_vars {
     if rv.name.is_empty() {
       return Err(ParseError("variable name cannot be empty"))
@@ -264,12 +272,10 @@ pub fn BayesNet::from_parts(
         InvalidStateCount(rv.name, rv.states.length(), rv.states.length()),
       )
     }
-    let state_index : Map[String, Int] = Map([])
+    let state_index : Map[String, Int32] = Map([])
     for s_idx, s_name in rv.states {
       if s_name.is_empty() {
-        return Err(
-          ParseError("empty state name in variable '" + rv.name + "'"),
-        )
+        return Err(ParseError("empty state name in variable '" + rv.name + "'"))
       }
       if state_index.contains(s_name) {
         return Err(DuplicateState(rv.name, s_name))
@@ -277,7 +283,7 @@ pub fn BayesNet::from_parts(
       state_index[s_name] = s_idx
     }
     var_index[rv.name] = i
-    vars.push({ id: i, name: rv.name, states: rv.states.copy(), state_index })
+    vars.push({ id: i, name: rv.name, states: rv.states.copy(), state_index, })
   }
 
   let n = vars.length()
@@ -294,8 +300,8 @@ pub fn BayesNet::from_parts(
     if cpt_slots[child_id] is Some(_) {
       return Err(DuplicateProbability(rc.child))
     }
-    let parent_ids : Array[Int] = []
-    let seen_parents : Map[Int, Bool] = Map([])
+    let parent_ids : Array[Int32] = []
+    let seen_parents : Map[Int32, Bool] = Map([])
     for p_name in rc.parents {
       let p_id = match var_index.get(p_name) {
         Some(id) => id
@@ -374,7 +380,7 @@ pub fn BayesNet::from_parts(
   }
 
   // Build deterministic adjacency lists (children sorted by variable name ascending).
-  let children : Array[Array[Int]] = Array::makei(n, _ => [])
+  let children : Array[Array[Int32]] = Array::makei(n, _ => [])
   for child_id = 0; child_id < n; child_id = child_id + 1 {
     for p_id in cpts[child_id].parents {
       children[p_id].push(child_id)
@@ -409,17 +415,17 @@ pub fn BayesNet::from_parts(
 ///|
 fn detect_cycle(
   vars : Array[Variable],
-  children : Array[Array[Int]],
+  children : Array[Array[Int32]],
 ) -> Array[String]? {
   let n = vars.length()
-  let order : Array[Int] = Array::makei(n, i => i)
+  let order : Array[Int32] = Array::makei(n, i => i)
   order.sort_by((a, b) => lex_compare(vars[a].name, vars[b].name))
   // 0 = unvisited, 1 = on stack, 2 = done
-  let color : Array[Int] = Array::make(n, 0)
-  let stack : Array[Int] = []
-  let stack_pos : Array[Int] = Array::make(n, -1)
+  let color : Array[Int32] = Array::make(n, 0)
+  let stack : Array[Int32] = []
+  let stack_pos : Array[Int32] = Array::make(n, -1)
 
-  fn dfs(u : Int) -> Array[String]? {
+  fn dfs(u : Int32) -> Array[String]? {
     color[u] = 1
     stack_pos[u] = stack.length()
     stack.push(u)
@@ -460,17 +466,17 @@ fn detect_cycle(
 fn kahn_topo_order(
   vars : Array[Variable],
   cpts : Array[Cpt],
-  children : Array[Array[Int]],
-) -> Array[Int] {
+  children : Array[Array[Int32]],
+) -> Array[Int32] {
   let n = vars.length()
-  let in_deg : Array[Int] = Array::makei(n, i => cpts[i].parents.length())
-  let ready : Array[Int] = []
+  let in_deg : Array[Int32] = Array::makei(n, i => cpts[i].parents.length())
+  let ready : Array[Int32] = []
   for i = 0; i < n; i = i + 1 {
     if in_deg[i] == 0 {
       ready.push(i)
     }
   }
-  let order : Array[Int] = []
+  let order : Array[Int32] = []
   while !ready.is_empty() {
     let mut best_idx = 0
     for i = 1; i < ready.length(); i = i + 1 {

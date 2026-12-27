@@ -1,21 +1,23 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum EdgeDir {
   Forward
   Backward
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct ActiveTrail {
   nodes : Array[String]
   edges : Array[EdgeDir]
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ActiveTrail::format(self : ActiveTrail) -> String {
   if self.nodes.is_empty() {
     return ""
   }
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   buf.write_string(self.nodes[0])
   for i = 0; i < self.edges.length(); i = i + 1 {
     match self.edges[i] {
@@ -30,26 +32,28 @@ pub fn ActiveTrail::format(self : ActiveTrail) -> String {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct DSepResult {
   x : Array[String]
   y : Array[String]
   given : Array[String]
   independent : Bool
   witness : ActiveTrail?
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum TrailVerifyError {
   UnknownVariable(String)
   EmptyTrail
-  EdgeCountMismatch(Int, Int)
+  EdgeCountMismatch(Int32, Int32)
   InvalidStart(String)
   InvalidEnd(String)
   RepeatedNode(String)
   MissingEdge(String, EdgeDir, String)
   BlockedNonCollider(String)
   BlockedCollider(String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn TrailVerifyError::message(self : TrailVerifyError) -> String {
@@ -74,8 +78,7 @@ pub fn TrailVerifyError::message(self : TrailVerifyError) -> String {
     }
     BlockedNonCollider(name) =>
       "non-collider '" + name + "' is conditioned on (in Z)"
-    BlockedCollider(name) =>
-      "collider '" + name + "' has no descendant in Z"
+    BlockedCollider(name) => "collider '" + name + "' has no descendant in Z"
   }
 }
 
@@ -84,11 +87,11 @@ pub fn TrailVerifyError::message(self : TrailVerifyError) -> String {
 /// using reverse BFS along parent pointers.
 pub fn compute_has_desc_in_z(
   net : @model.BayesNet,
-  z_ids : Array[Int],
+  z_ids : Array[Int32],
 ) -> Array[Bool] {
   let n = net.num_vars()
   let has_desc : Array[Bool] = Array::make(n, false)
-  let queue : Array[Int] = []
+  let queue : Array[Int32] = []
   for z in z_ids {
     if z >= 0 && z < n && !has_desc[z] {
       has_desc[z] = true
@@ -113,9 +116,9 @@ pub fn compute_has_desc_in_z(
 fn resolve_var_set(
   net : @model.BayesNet,
   names : Array[String],
-) -> Result[(Array[Int], Array[String]), @model.ModelError] {
-  let seen : Map[Int, Bool] = Map([])
-  let ids : Array[Int] = []
+) -> Result[(Array[Int32], Array[String]), @model.ModelError] {
+  let seen : Map[Int32, Bool] = Map([])
+  let ids : Array[Int32] = []
   for name in names {
     let id = match net.var_id(name) {
       Some(v) => v
@@ -133,10 +136,10 @@ fn resolve_var_set(
 
 ///|
 priv struct BfsState {
-  var_id : Int
+  var_id : Int32
   /// 0 = Start, 1 = FromParent (prev -> u), 2 = FromChild (prev <- u)
-  incoming : Int
-  parent_idx : Int
+  incoming : Int32
+  parent_idx : Int32
   via_edge : EdgeDir?
 }
 
@@ -177,7 +180,7 @@ pub fn d_separated(
   // Length-0 active trail when (X \cap Y) \ Z is non-empty (pick lexicographically smallest).
   for u in x_ids {
     if in_y[u] && !in_z[u] {
-      let trail : ActiveTrail = { nodes: [net.vars[u].name], edges: [] }
+      let trail : ActiveTrail = { nodes: [net.vars[u].name], edges: [], }
       if verify_active_trail(net, x_names, y_names, z_names, trail) is Err(err) {
         abort("internal Bayes-Ball error on length-0 trail: " + err.message())
       }
@@ -194,7 +197,7 @@ pub fn d_separated(
   let has_desc_in_z = compute_has_desc_in_z(net, z_ids)
 
   // Precompute incident neighbors per node sorted by neighbor name ascending.
-  let neighbors : Array[Array[(Int, EdgeDir)]] = Array::makei(n, _ => [])
+  let neighbors : Array[Array[(Int32, EdgeDir)]] = Array::makei(n, _ => [])
   for u = 0; u < n; u = u + 1 {
     for c in net.children[u] {
       neighbors[u].push((c, Forward))
@@ -208,11 +211,11 @@ pub fn d_separated(
   }
 
   let states : Array[BfsState] = []
-  let mut current_level : Array[Int] = []
+  let mut current_level : Array[Int32] = []
   for u in x_ids {
     if !in_z[u] {
       let idx = states.length()
-      states.push({ var_id: u, incoming: 0, parent_idx: -1, via_edge: None })
+      states.push({ var_id: u, incoming: 0, parent_idx: -1, via_edge: None, })
       current_level.push(idx)
     }
   }
@@ -221,7 +224,7 @@ pub fn d_separated(
   let visited_from_child : Array[Bool] = Array::make(n, false)
 
   while !current_level.is_empty() {
-    let next_level : Array[Int] = []
+    let next_level : Array[Int32] = []
     for idx in current_level {
       let st = states[idx]
       let u = st.var_id
@@ -303,7 +306,7 @@ pub fn d_separated(
 fn reconstruct_trail(
   net : @model.BayesNet,
   states : Array[BfsState],
-  end_idx : Int,
+  end_idx : Int32,
 ) -> ActiveTrail {
   let rev_nodes : Array[String] = []
   let rev_edges : Array[EdgeDir] = []
@@ -325,11 +328,11 @@ fn reconstruct_trail(
   for i = rev_edges.length() - 1; i >= 0; i = i - 1 {
     edges.push(rev_edges[i])
   }
-  { nodes, edges }
+  { nodes, edges, }
 }
 
 ///|
-fn has_directed_edge(net : @model.BayesNet, src : Int, dst : Int) -> Bool {
+fn has_directed_edge(net : @model.BayesNet, src : Int32, dst : Int32) -> Bool {
   for p in net.cpts[dst].parents {
     if p == src {
       return true
@@ -353,7 +356,7 @@ pub fn verify_active_trail(
   let in_x : Array[Bool] = Array::make(n, false)
   let in_y : Array[Bool] = Array::make(n, false)
   let in_z : Array[Bool] = Array::make(n, false)
-  let z_ids : Array[Int] = []
+  let z_ids : Array[Int32] = []
 
   for name in x {
     match net.var_id(name) {
@@ -385,7 +388,7 @@ pub fn verify_active_trail(
     return Err(EdgeCountMismatch(trail.nodes.length(), trail.edges.length()))
   }
 
-  let node_ids : Array[Int] = []
+  let node_ids : Array[Int32] = []
   let seen : Array[Bool] = Array::make(n, false)
   for name in trail.nodes {
     let id = match net.var_id(name) {

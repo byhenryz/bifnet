@@ -50,7 +50,12 @@ fn parse_ok(bif : String) -> @model.BayesNet {
 }
 
 ///|
-fn assert_close(a : Double, b : Double, tol : Double, label : String) -> Unit raise {
+fn assert_close(
+  a : Double,
+  b : Double,
+  tol : Double,
+  label : String,
+) -> Unit raise {
   let diff = (a - b).abs()
   if diff > tol || !@model.is_finite(a) || !@model.is_finite(b) {
     fail(
@@ -69,7 +74,11 @@ fn assert_close(a : Double, b : Double, tol : Double, label : String) -> Unit ra
 }
 
 ///|
-fn marginal_prob(rep : InferReport, var_name : String, state_idx : Int) -> Double {
+fn marginal_prob(
+  rep : @infer.InferReport,
+  var_name : String,
+  state_idx : Int32,
+) -> Double {
   for m in rep.marginals {
     if m.variable == var_name {
       return m.probs[state_idx]
@@ -82,20 +91,50 @@ fn marginal_prob(rep : InferReport, var_name : String, state_idx : Int) -> Doubl
 test "R1 Pearl Burglary-Alarm exact VE, JT, explaining-away, MPE, and verify" {
   let net = parse_ok(burglary_bif)
   let ev_jm : Map[String, String] = { "J": "T", "M": "T" }
-  let ve = infer_ve(net, ["B", "E", "A"], ev_jm).unwrap()
-  let jt = infer_jt(net, ["B", "E", "A"], ev_jm).unwrap()
+  let ve = @infer.infer_ve(net, ["B", "E", "A"], ev_jm).unwrap()
+  let jt = @infer.infer_jt(net, ["B", "E", "A"], ev_jm).unwrap()
 
   // PRD R1 golden values (12 decimals, tolerance < 1e-12 against exact, < 1e-12 VE vs JT)
   assert_close(ve.evidence_prob, 0.002084100239, 1.0e-12, "ve P(J=T,M=T)")
   assert_close(jt.evidence_prob, 0.002084100239, 1.0e-12, "jt P(J=T,M=T)")
   assert_close(ve.evidence_prob, jt.evidence_prob, 1.0e-12, "ve vs jt P(E)")
 
-  assert_close(marginal_prob(ve, "B", 0), 0.284171835364, 1.0e-12, "ve P(B=T|JM)")
-  assert_close(marginal_prob(jt, "B", 0), 0.284171835364, 1.0e-12, "jt P(B=T|JM)")
-  assert_close(marginal_prob(ve, "E", 0), 0.176066838405, 1.0e-12, "ve P(E=T|JM)")
-  assert_close(marginal_prob(jt, "E", 0), 0.176066838405, 1.0e-12, "jt P(E=T|JM)")
-  assert_close(marginal_prob(ve, "A", 0), 0.760692038863, 1.0e-12, "ve P(A=T|JM)")
-  assert_close(marginal_prob(jt, "A", 0), 0.760692038863, 1.0e-12, "jt P(A=T|JM)")
+  assert_close(
+    marginal_prob(ve, "B", 0),
+    0.284171835364,
+    1.0e-12,
+    "ve P(B=T|JM)",
+  )
+  assert_close(
+    marginal_prob(jt, "B", 0),
+    0.284171835364,
+    1.0e-12,
+    "jt P(B=T|JM)",
+  )
+  assert_close(
+    marginal_prob(ve, "E", 0),
+    0.176066838405,
+    1.0e-12,
+    "ve P(E=T|JM)",
+  )
+  assert_close(
+    marginal_prob(jt, "E", 0),
+    0.176066838405,
+    1.0e-12,
+    "jt P(E=T|JM)",
+  )
+  assert_close(
+    marginal_prob(ve, "A", 0),
+    0.760692038863,
+    1.0e-12,
+    "ve P(A=T|JM)",
+  )
+  assert_close(
+    marginal_prob(jt, "A", 0),
+    0.760692038863,
+    1.0e-12,
+    "jt P(A=T|JM)",
+  )
 
   for i = 0; i < ve.marginals.length(); i = i + 1 {
     for s = 0; s < ve.marginals[i].probs.length(); s = s + 1 {
@@ -109,13 +148,23 @@ test "R1 Pearl Burglary-Alarm exact VE, JT, explaining-away, MPE, and verify" {
   }
 
   // Explaining away: P(B=T | A=T) vs P(B=T | A=T, E=T)
-  let ve_a = infer_ve(net, ["B"], { "A": "T" }).unwrap()
-  let jt_a = infer_jt(net, ["B"], { "A": "T" }).unwrap()
-  assert_close(marginal_prob(ve_a, "B", 0), 0.373551228282, 1.0e-12, "ve P(B=T|A=T)")
-  assert_close(marginal_prob(jt_a, "B", 0), 0.373551228282, 1.0e-12, "jt P(B=T|A=T)")
+  let ve_a = @infer.infer_ve(net, ["B"], { "A": "T" }).unwrap()
+  let jt_a = @infer.infer_jt(net, ["B"], { "A": "T" }).unwrap()
+  assert_close(
+    marginal_prob(ve_a, "B", 0),
+    0.373551228282,
+    1.0e-12,
+    "ve P(B=T|A=T)",
+  )
+  assert_close(
+    marginal_prob(jt_a, "B", 0),
+    0.373551228282,
+    1.0e-12,
+    "jt P(B=T|A=T)",
+  )
 
-  let ve_ae = infer_ve(net, ["B"], { "A": "T", "E": "T" }).unwrap()
-  let jt_ae = infer_jt(net, ["B"], { "A": "T", "E": "T" }).unwrap()
+  let ve_ae = @infer.infer_ve(net, ["B"], { "A": "T", "E": "T" }).unwrap()
+  let jt_ae = @infer.infer_jt(net, ["B"], { "A": "T", "E": "T" }).unwrap()
   assert_close(
     marginal_prob(ve_ae, "B", 0),
     0.003268423588,
@@ -130,17 +179,17 @@ test "R1 Pearl Burglary-Alarm exact VE, JT, explaining-away, MPE, and verify" {
   )
 
   // MPE(J=T, M=T)
-  let mpe = solve_mpe(net, ev_jm).unwrap()
+  let mpe = @infer.solve_mpe(net, ev_jm).unwrap()
   assert_eq(mpe.assignment, { "B": "F", "E": "F", "A": "T", "J": "T", "M": "T" })
   assert_close(mpe.joint_prob, 0.000628111260, 1.0e-12, "MPE joint")
   assert_close(mpe.cond_prob, 0.301382461480, 1.0e-12, "MPE cond")
 
   // Independent brute-force verification
-  let v_ve = verify_infer_bruteforce(net, ev_jm, ve, tol=1.0e-12)
+  let v_ve = @infer.verify_infer_bruteforce(net, ev_jm, ve, tol=1.0e-12)
   assert_true(v_ve.passed)
-  let v_jt = verify_infer_bruteforce(net, ev_jm, jt, tol=1.0e-12)
+  let v_jt = @infer.verify_infer_bruteforce(net, ev_jm, jt, tol=1.0e-12)
   assert_true(v_jt.passed)
-  let v_mpe = verify_mpe_bruteforce(net, ev_jm, mpe, tol=1.0e-12)
+  let v_mpe = @infer.verify_mpe_bruteforce(net, ev_jm, mpe, tol=1.0e-12)
   assert_true(v_mpe.passed)
 }
 
@@ -157,13 +206,25 @@ test "R3 impossible evidence, disconnected forest, 50-node chain underflow, tree
     #|probability ( Z ) { table 0.5, 0.5; }
   let det = parse_ok(det_bif)
   // Direct contradiction P(X=zero)=0
-  assert_true(infer_ve(det, ["Z"], { "X": "zero" }) is Err(ImpossibleEvidence(_)))
-  assert_true(infer_jt(det, ["Z"], { "X": "zero" }) is Err(ImpossibleEvidence(_)))
-  assert_true(solve_mpe(det, { "X": "zero" }) is Err(ImpossibleEvidence(_)))
+  assert_true(
+    @infer.infer_ve(det, ["Z"], { "X": "zero" }) is Err(ImpossibleEvidence(_)),
+  )
+  assert_true(
+    @infer.infer_jt(det, ["Z"], { "X": "zero" }) is Err(ImpossibleEvidence(_)),
+  )
+  assert_true(
+    @infer.solve_mpe(det, { "X": "zero" }) is Err(ImpossibleEvidence(_)),
+  )
   // Indirect contradiction across disconnected component (query Z, contradict Y=zero)
-  assert_true(infer_ve(det, ["Z"], { "Y": "zero" }) is Err(ImpossibleEvidence(_)))
-  assert_true(infer_jt(det, ["Z"], { "Y": "zero" }) is Err(ImpossibleEvidence(_)))
-  assert_true(solve_mpe(det, { "Y": "zero" }) is Err(ImpossibleEvidence(_)))
+  assert_true(
+    @infer.infer_ve(det, ["Z"], { "Y": "zero" }) is Err(ImpossibleEvidence(_)),
+  )
+  assert_true(
+    @infer.infer_jt(det, ["Z"], { "Y": "zero" }) is Err(ImpossibleEvidence(_)),
+  )
+  assert_true(
+    @infer.solve_mpe(det, { "Y": "zero" }) is Err(ImpossibleEvidence(_)),
+  )
 
   // 2. Disconnected multi-component forest
   let forest_bif =
@@ -180,12 +241,18 @@ test "R3 impossible evidence, disconnected forest, 50-node chain underflow, tree
     #|probability ( Z ) { table 0.25, 0.75; }
   let forest = parse_ok(forest_bif)
   let ev_f : Map[String, String] = { "X2": "a", "Y2": "b" }
-  let ve_f = infer_ve(forest, [], ev_f).unwrap()
-  let jt_f = infer_jt(forest, [], ev_f).unwrap()
-  let mpe_f = solve_mpe(forest, ev_f).unwrap()
-  assert_true(verify_infer_bruteforce(forest, ev_f, ve_f, tol=1.0e-12).passed)
-  assert_true(verify_infer_bruteforce(forest, ev_f, jt_f, tol=1.0e-12).passed)
-  assert_true(verify_mpe_bruteforce(forest, ev_f, mpe_f, tol=1.0e-12).passed)
+  let ve_f = @infer.infer_ve(forest, [], ev_f).unwrap()
+  let jt_f = @infer.infer_jt(forest, [], ev_f).unwrap()
+  let mpe_f = @infer.solve_mpe(forest, ev_f).unwrap()
+  assert_true(
+    @infer.verify_infer_bruteforce(forest, ev_f, ve_f, tol=1.0e-12).passed,
+  )
+  assert_true(
+    @infer.verify_infer_bruteforce(forest, ev_f, jt_f, tol=1.0e-12).passed,
+  )
+  assert_true(
+    @infer.verify_mpe_bruteforce(forest, ev_f, mpe_f, tol=1.0e-12).passed,
+  )
   assert_close(ve_f.evidence_prob, jt_f.evidence_prob, 1.0e-12, "forest P(E)")
 
   // 3. 50-node long chain underflow prevention (both moderate and extreme < 1e-350 evidence)
@@ -193,9 +260,9 @@ test "R3 impossible evidence, disconnected forest, 50-node chain underflow, tree
   let chain_cpts : Array[@model.RawCpt] = []
   for i = 0; i < 50; i = i + 1 {
     let name = "N" + i.to_string()
-    chain_vars.push({ name, states: ["s0", "s1"] })
+    chain_vars.push({ name, states: ["s0", "s1"], })
     if i == 0 {
-      chain_cpts.push({ child: name, parents: [], table: [0.3, 0.7] })
+      chain_cpts.push({ child: name, parents: [], table: [0.3, 0.7], })
     } else {
       chain_cpts.push({
         child: name,
@@ -209,14 +276,19 @@ test "R3 impossible evidence, disconnected forest, 50-node chain underflow, tree
   // AND test a second evidence forcing 49 flips (1e-343 < float64 min normal!).
   let ev_chain : Map[String, String] = Map([])
   for i = 0; i < 50; i = i + 2 {
-    let st = if (i / 2) % 2 == 0 { "s0" } else { "s1" }
+    let st = if i / 2 % 2 == 0 { "s0" } else { "s1" }
     ev_chain["N" + i.to_string()] = st
   }
-  let ve_c = infer_ve(chain, ["N1", "N25", "N49"], ev_chain).unwrap()
-  let jt_c = infer_jt(chain, ["N1", "N25", "N49"], ev_chain).unwrap()
+  let ve_c = @infer.infer_ve(chain, ["N1", "N25", "N49"], ev_chain).unwrap()
+  let jt_c = @infer.infer_jt(chain, ["N1", "N25", "N49"], ev_chain).unwrap()
   assert_true(@model.is_finite(ve_c.log_evidence))
   assert_true(ve_c.log_evidence < -300.0)
-  assert_close(ve_c.log_evidence, jt_c.log_evidence, 1.0e-9, "chain50 log_evidence")
+  assert_close(
+    ve_c.log_evidence,
+    jt_c.log_evidence,
+    1.0e-9,
+    "chain50 log_evidence",
+  )
   for i = 0; i < ve_c.marginals.length(); i = i + 1 {
     for s = 0; s < 2; s = s + 1 {
       assert_close(
@@ -227,7 +299,7 @@ test "R3 impossible evidence, disconnected forest, 50-node chain underflow, tree
       )
     }
   }
-  let mpe_c = solve_mpe(chain, ev_chain).unwrap()
+  let mpe_c = @infer.solve_mpe(chain, ev_chain).unwrap()
   assert_true(@model.is_finite(mpe_c.log_joint))
   assert_true(@model.is_finite(mpe_c.cond_prob) && mpe_c.cond_prob > 0.0)
 
@@ -237,28 +309,44 @@ test "R3 impossible evidence, disconnected forest, 50-node chain underflow, tree
   for i = 0; i < 49; i = i + 1 {
     ev_extreme["N" + i.to_string()] = if i % 2 == 0 { "s0" } else { "s1" }
   }
-  let ve_ex = infer_ve(chain, ["N49"], ev_extreme).unwrap()
-  let jt_ex = infer_jt(chain, ["N49"], ev_extreme).unwrap()
+  let ve_ex = @infer.infer_ve(chain, ["N49"], ev_extreme).unwrap()
+  let jt_ex = @infer.infer_jt(chain, ["N49"], ev_extreme).unwrap()
   assert_true(@model.is_finite(ve_ex.log_evidence))
   assert_true(ve_ex.log_evidence < -750.0)
-  assert_close(ve_ex.log_evidence, jt_ex.log_evidence, 1.0e-8, "extreme log_evidence")
-  assert_close(marginal_prob(ve_ex, "N49", 0), 0.9999999, 1.0e-12, "extreme N49=s0")
-  assert_close(marginal_prob(jt_ex, "N49", 0), 0.9999999, 1.0e-12, "extreme jt N49=s0")
-  let mpe_ex = solve_mpe(chain, ev_extreme).unwrap()
+  assert_close(
+    ve_ex.log_evidence,
+    jt_ex.log_evidence,
+    1.0e-8,
+    "extreme log_evidence",
+  )
+  assert_close(
+    marginal_prob(ve_ex, "N49", 0),
+    0.9999999,
+    1.0e-12,
+    "extreme N49=s0",
+  )
+  assert_close(
+    marginal_prob(jt_ex, "N49", 0),
+    0.9999999,
+    1.0e-12,
+    "extreme jt N49=s0",
+  )
+  let mpe_ex = @infer.solve_mpe(chain, ev_extreme).unwrap()
   assert_close(mpe_ex.cond_prob, 0.9999999, 1.0e-12, "extreme MPE cond_prob")
 
   // 4. Treewidth guardrail triggers cleanly on explicit limit AND default 1_000_000 limit
   let asia = parse_ok(asia_bif)
   assert_true(
-    infer_jt(asia, ["tub"], Map([]), max_table=4)
+    @infer.infer_jt(asia, ["tub"], Map([]), max_table=4)
     is Err(TreewidthLimitExceeded(_, 4)),
   )
   assert_true(
-    infer_ve(asia, ["tub"], Map([]), max_table=4)
+    @infer.infer_ve(asia, ["tub"], Map([]), max_table=4)
     is Err(TreewidthLimitExceeded(_, 4)),
   )
   assert_true(
-    solve_mpe(asia, Map([]), max_table=4) is Err(TreewidthLimitExceeded(_, 4)),
+    @infer.solve_mpe(asia, Map([]), max_table=4)
+    is Err(TreewidthLimitExceeded(_, 4)),
   )
 
   // Construct a tiny-CPT network whose moral graph forms a 13-node ternary clique (3^13 = 1,594,323 > 1,000,000)
@@ -266,13 +354,13 @@ test "R3 impossible evidence, disconnected forest, 50-node chain underflow, tree
   let tw_cpts : Array[@model.RawCpt] = []
   for i = 0; i < 13; i = i + 1 {
     let name = "H" + i.to_string()
-    tw_vars.push({ name, states: ["a", "b", "c"] })
-    tw_cpts.push({ child: name, parents: [], table: [0.3, 0.3, 0.4] })
+    tw_vars.push({ name, states: ["a", "b", "c"], })
+    tw_cpts.push({ child: name, parents: [], table: [0.3, 0.3, 0.4], })
   }
   for i = 0; i < 13; i = i + 1 {
     for j = i + 1; j < 13; j = j + 1 {
       let cname = "C_" + i.to_string() + "_" + j.to_string()
-      tw_vars.push({ name: cname, states: ["0", "1"] })
+      tw_vars.push({ name: cname, states: ["0", "1"], })
       let tbl : Array[Double] = []
       for _r = 0; _r < 9; _r = _r + 1 {
         tbl.push(0.5)
@@ -287,15 +375,16 @@ test "R3 impossible evidence, disconnected forest, 50-node chain underflow, tree
   }
   let dense_net = @model.BayesNet::from_parts("dense_k13", tw_vars, tw_cpts).unwrap()
   assert_true(
-    infer_jt(dense_net, ["H0"], Map([]))
+    @infer.infer_jt(dense_net, ["H0"], Map([]))
     is Err(TreewidthLimitExceeded(_, 1_000_000)),
   )
   assert_true(
-    infer_ve(dense_net, ["H0"], Map([]))
+    @infer.infer_ve(dense_net, ["H0"], Map([]))
     is Err(TreewidthLimitExceeded(_, 1_000_000)),
   )
   assert_true(
-    solve_mpe(dense_net, Map([])) is Err(TreewidthLimitExceeded(_, 1_000_000)),
+    @infer.solve_mpe(dense_net, Map([]))
+    is Err(TreewidthLimitExceeded(_, 1_000_000)),
   )
 
   // All-variables-observed edge case on Burglary-Alarm
@@ -307,9 +396,9 @@ test "R3 impossible evidence, disconnected forest, 50-node chain underflow, tree
     "J": "T",
     "M": "T",
   }
-  let ve_all = infer_ve(burg, ["B", "A"], ev_all).unwrap()
-  let jt_all = infer_jt(burg, ["B", "A"], ev_all).unwrap()
-  let mpe_all = solve_mpe(burg, ev_all).unwrap()
+  let ve_all = @infer.infer_ve(burg, ["B", "A"], ev_all).unwrap()
+  let jt_all = @infer.infer_jt(burg, ["B", "A"], ev_all).unwrap()
+  let mpe_all = @infer.solve_mpe(burg, ev_all).unwrap()
   assert_close(ve_all.evidence_prob, 0.000628111260, 1.0e-12, "all-obs ve P(E)")
   assert_close(jt_all.evidence_prob, 0.000628111260, 1.0e-12, "all-obs jt P(E)")
   assert_close(mpe_all.cond_prob, 1.0, 1.0e-12, "all-obs mpe cond_prob")
@@ -318,32 +407,35 @@ test "R3 impossible evidence, disconnected forest, 50-node chain underflow, tree
 
   // 5. Tampered report rejection in verify
   let ev_b : Map[String, String] = { "J": "T", "M": "T" }
-  let good_inf = infer_jt(burg, ["B", "E", "A"], ev_b).unwrap()
+  let good_inf = @infer.infer_jt(burg, ["B", "E", "A"], ev_b).unwrap()
   let bad_probs = good_inf.marginals[0].probs.copy()
   bad_probs[0] = bad_probs[0] + 0.01
   bad_probs[1] = bad_probs[1] - 0.01
   let bad_marginals = good_inf.marginals.copy()
-  bad_marginals[0] = { ..good_inf.marginals[0], probs: bad_probs }
-  let tampered_inf : InferReport = { ..good_inf, marginals: bad_marginals }
-  assert_false(verify_infer_bruteforce(burg, ev_b, tampered_inf).passed)
+  bad_marginals[0] = { ..good_inf.marginals[0], probs: bad_probs, }
+  let tampered_inf : @infer.InferReport = {
+    ..good_inf,
+    marginals: bad_marginals,
+  }
+  assert_false(@infer.verify_infer_bruteforce(burg, ev_b, tampered_inf).passed)
 
-  let good_mpe = solve_mpe(burg, ev_b).unwrap()
+  let good_mpe = @infer.solve_mpe(burg, ev_b).unwrap()
   let bad_assign : Map[String, String] = Map([])
   for k, v in good_mpe.assignment {
     bad_assign[k] = v
   }
   bad_assign["B"] = "T"
-  let tampered_mpe : MpeReport = { ..good_mpe, assignment: bad_assign }
-  assert_false(verify_mpe_bruteforce(burg, ev_b, tampered_mpe).passed)
+  let tampered_mpe : @infer.MpeReport = { ..good_mpe, assignment: bad_assign, }
+  assert_false(@infer.verify_mpe_bruteforce(burg, ev_b, tampered_mpe).passed)
 
   let good_dsep = @graph.d_separated(burg, ["B"], ["E"], ["J"]).unwrap()
-  assert_true(verify_dsep_report(burg, good_dsep).passed)
+  assert_true(@infer.verify_dsep_report(burg, good_dsep).passed)
   let tampered_dsep : @graph.DSepResult = {
     ..good_dsep,
     independent: true,
     witness: None,
   }
-  assert_false(verify_dsep_report(burg, tampered_dsep).passed)
+  assert_false(@infer.verify_dsep_report(burg, tampered_dsep).passed)
 }
 
 ///|
@@ -360,11 +452,13 @@ test "MPE deterministic declaration-order tie breaking even under reversed elimi
     #|probability ( X1 | X0 ) { (s0) 0.0, 1.0; (s1) 1.0, 0.0; }
     #|probability ( X2 | X1 ) { (s0) 0.5, 0.5; (s1) 0.5, 0.5; }
   let net = parse_ok(bif)
-  let mpe = solve_mpe(net, Map([])).unwrap()
-  let bf = bruteforce_reference(net, Map([])).unwrap()
+  let mpe = @infer.solve_mpe(net, Map([])).unwrap()
+  let bf = @infer.bruteforce_reference(net, Map([])).unwrap()
   assert_eq(bf.mpe_assign, [0, 1, 0])
   assert_eq(mpe.assignment, { "X0": "s0", "X1": "s1", "X2": "s0" })
-  assert_true(verify_mpe_bruteforce(net, Map([]), mpe, tol=1.0e-12).passed)
+  assert_true(
+    @infer.verify_mpe_bruteforce(net, Map([]), mpe, tol=1.0e-12).passed,
+  )
 }
 
 ///|
@@ -403,7 +497,7 @@ test "R4 junction tree RIP and cross-clique marginal agreement < 1e-12" {
   ]
   for pair in cases {
     let (net, ev) = pair
-    let diag = jt_calibrate_diagnostics(net, ev).unwrap()
+    let diag = @infer.jt_calibrate_diagnostics(net, ev).unwrap()
     assert_true(diag.rip_ok)
     assert_true(diag.max_cross_clique_diff < 1.0e-12)
   }
@@ -424,13 +518,13 @@ fn Rng::next_u64(self : Rng) -> UInt64 {
 }
 
 ///|
-fn Rng::next_int(self : Rng, bound : Int) -> Int {
+fn Rng::next_int(self : Rng, bound : Int32) -> Int32 {
   (self.next_u64() % bound.to_uint64()).to_int()
 }
 
 ///|
 fn Rng::next_unit(self : Rng) -> Double {
-  ((self.next_u64() >> 11).to_double()) / 9007199254740992.0
+  (self.next_u64() >> 11).to_double() / 9007199254740992.0
 }
 
 ///|
@@ -438,10 +532,10 @@ fn Rng::next_unit(self : Rng) -> Double {
 /// completeness, and shortest trail length on small DAGs.
 fn bruteforce_shortest_active_len(
   net : @model.BayesNet,
-  x_ids : Array[Int],
-  y_ids : Array[Int],
-  z_ids : Array[Int],
-) -> Int? {
+  x_ids : Array[Int32],
+  y_ids : Array[Int32],
+  z_ids : Array[Int32],
+) -> Int32? {
   let n = net.num_vars()
   let in_y : Array[Bool] = Array::make(n, false)
   let in_z : Array[Bool] = Array::make(n, false)
@@ -457,7 +551,7 @@ fn bruteforce_shortest_active_len(
     }
   }
   let has_desc = @graph.compute_has_desc_in_z(net, z_ids)
-  let adj : Array[Array[(Int, Int)]] = Array::makei(n, _ => [])
+  let adj : Array[Array[(Int32, Int32)]] = Array::makei(n, _ => [])
   // dir: 1 = Forward (u -> v), 2 = Backward (u <- v)
   for u = 0; u < n; u = u + 1 {
     for c in net.children[u] {
@@ -468,9 +562,9 @@ fn bruteforce_shortest_active_len(
     }
   }
   let visited : Array[Bool] = Array::make(n, false)
-  let mut best : Int? = None
+  let mut best : Int32? = None
 
-  fn dfs(u : Int, incoming : Int, depth : Int) -> Unit {
+  fn dfs(u : Int32, incoming : Int32, depth : Int32) -> Unit {
     match best {
       Some(b) if depth >= b => return
       _ => ()
@@ -509,14 +603,16 @@ fn bruteforce_shortest_active_len(
 }
 
 ///|
-fn gen_random_bn(rng : Rng, idx : Int) -> @model.BayesNet {
+fn gen_random_bn(rng : Rng, idx : Int32) -> @model.BayesNet {
   let n = 4 + rng.next_int(7) // 4..10 nodes
   // Choose 2 or 3 states per node keeping total state space <= 16,384 (<= 65,536).
-  let cards : Array[Int] = []
+  let cards : Array[Int32] = []
   let mut prod = 1
   for _i = 0; _i < n; _i = _i + 1 {
     let want3 = rng.next_int(3) == 0
-    let c = if want3 && prod * 3 <= 16384 && prod * 3 * (1 << (n - 1 - _i)) <= 32768 {
+    let c = if want3 &&
+      prod * 3 <= 16384 &&
+      prod * 3 * (1 << (n - 1 - _i)) <= 32768 {
       3
     } else {
       2
@@ -527,7 +623,7 @@ fn gen_random_bn(rng : Rng, idx : Int) -> @model.BayesNet {
   let raw_vars : Array[@model.RawVariable] = []
   for i = 0; i < n; i = i + 1 {
     let states : Array[String] = Array::makei(cards[i], s => "s" + s.to_string())
-    raw_vars.push({ name: "V" + i.to_string(), states })
+    raw_vars.push({ name: "V" + i.to_string(), states, })
   }
   let raw_cpts : Array[@model.RawCpt] = []
   for i = 0; i < n; i = i + 1 {
@@ -562,7 +658,15 @@ fn gen_random_bn(rng : Rng, idx : Int) -> @model.BayesNet {
         for s = 0; s < child_card; s = s + 1 {
           if s + 1 == child_card {
             let rem = 1.0 - acc
-            table.push(if rem < 0.0 { 0.0 } else if rem > 1.0 { 1.0 } else { rem })
+            table.push(
+              if rem < 0.0 {
+                0.0
+              } else if rem > 1.0 {
+                1.0
+              } else {
+                rem
+              },
+            )
           } else {
             let p_val = weights[s] / sum
             table.push(p_val)
@@ -571,14 +675,14 @@ fn gen_random_bn(rng : Rng, idx : Int) -> @model.BayesNet {
         }
       }
     }
-    raw_cpts.push({ child: "V" + i.to_string(), parents, table })
+    raw_cpts.push({ child: "V" + i.to_string(), parents, table, })
   }
   @model.BayesNet::from_parts("rand_" + idx.to_string(), raw_vars, raw_cpts).unwrap()
 }
 
 ///|
 test "R5 200 fixed-seed random BNs: VE, JT, MPE, RIP, and d-sep vs independent brute force" {
-  let rng : Rng = { state: 0x20261213B1F00001UL }
+  let rng : Rng = { state: 0x20261213B1F00001UL, }
   let mut possible_count = 0
   let mut impossible_count = 0
 
@@ -598,10 +702,10 @@ test "R5 200 fixed-seed random BNs: VE, JT, MPE, RIP, and d-sep vs independent b
       }
     }
 
-    let bf = bruteforce_reference(net, evidence).unwrap()
-    let ve_res = infer_ve(net, [], evidence)
-    let jt_res = infer_jt(net, [], evidence)
-    let mpe_res = solve_mpe(net, evidence)
+    let bf = @infer.bruteforce_reference(net, evidence).unwrap()
+    let ve_res = @infer.infer_ve(net, [], evidence)
+    let jt_res = @infer.infer_jt(net, [], evidence)
+    let mpe_res = @infer.solve_mpe(net, evidence)
 
     if bf.impossible {
       impossible_count = impossible_count + 1
@@ -672,11 +776,14 @@ test "R5 200 fixed-seed random BNs: VE, JT, MPE, RIP, and d-sep vs independent b
       )
       for vid = 0; vid < n; vid = vid + 1 {
         let v = net.vars[vid]
-        assert_eq(mpe.assignment.get(v.name), Some(v.states[bf.mpe_assign[vid]]))
+        assert_eq(
+          mpe.assignment.get(v.name),
+          Some(v.states[bf.mpe_assign[vid]]),
+        )
       }
 
       // Verify Junction Tree RIP & cross-clique consistency on every random BN
-      let diag = jt_calibrate_diagnostics(net, evidence).unwrap()
+      let diag = @infer.jt_calibrate_diagnostics(net, evidence).unwrap()
       assert_true(diag.rip_ok)
       assert_true(diag.max_cross_clique_diff < 1.0e-12)
     }
@@ -685,7 +792,7 @@ test "R5 200 fixed-seed random BNs: VE, JT, MPE, RIP, and d-sep vs independent b
     for _q = 0; _q < 3; _q = _q + 1 {
       let x_id = rng.next_int(n)
       let y_id = rng.next_int(n)
-      let z_ids : Array[Int] = []
+      let z_ids : Array[Int32] = []
       let z_names : Array[String] = []
       let z_count = rng.next_int(3)
       for _k = 0; _k < z_count; _k = _k + 1 {
@@ -711,7 +818,7 @@ test "R5 200 fixed-seed random BNs: VE, JT, MPE, RIP, and d-sep vs independent b
           assert_false(res.independent)
           let w = res.witness.unwrap()
           assert_eq(w.edges.length(), expected_hops)
-          assert_true(verify_dsep_report(net, res).passed)
+          assert_true(@infer.verify_dsep_report(net, res).passed)
         }
       }
     }

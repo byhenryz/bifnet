@@ -1,6 +1,6 @@
 ///|
 fn build_interaction_graph(
-  n : Int,
+  n : Int32,
   factors : Array[Factor],
 ) -> Array[Array[Bool]] {
   let adj : Array[Array[Bool]] = Array::makei(n, _ => Array::make(n, false))
@@ -21,7 +21,7 @@ fn build_interaction_graph(
 fn multiply_factor_list(
   net : @model.BayesNet,
   factors : Array[Factor],
-  max_table : Int,
+  max_table : Int32,
 ) -> Result[Factor, InferError] {
   if factors.is_empty() {
     return factor_ones(net, [], max_table)
@@ -56,8 +56,8 @@ fn multiply_factor_list(
 fn ve_eliminate(
   net : @model.BayesNet,
   initial_factors : Array[Factor],
-  elim_vars : Array[Int],
-  max_table : Int,
+  elim_vars : Array[Int32],
+  max_table : Int32,
 ) -> Result[Factor, InferError] {
   let n = net.num_vars()
   let names = net.vars.map(v => v.name)
@@ -108,8 +108,8 @@ fn ve_eliminate(
 ///|
 fn sliced_factors_for_evidence(
   net : @model.BayesNet,
-  ev_map : Map[Int, Int],
-  max_table : Int,
+  ev_map : Map[Int32, Int32],
+  max_table : Int32,
 ) -> Result[Array[Factor], InferError] {
   let n = net.num_vars()
   let factors : Array[Factor] = []
@@ -132,13 +132,13 @@ fn sliced_factors_for_evidence(
 
 ///|
 fn component_factors_for_var(
-  n : Int,
+  n : Int32,
   factors : Array[Factor],
-  target : Int,
-) -> (Array[Factor], Array[Int]) {
+  target : Int32,
+) -> (Array[Factor], Array[Int32]) {
   let adj = build_interaction_graph(n, factors)
   let visited : Array[Bool] = Array::make(n, false)
-  let queue : Array[Int] = [target]
+  let queue : Array[Int32] = [target]
   visited[target] = true
   let mut head = 0
   while head < queue.length() {
@@ -157,7 +157,7 @@ fn component_factors_for_var(
       comp_factors.push(f)
     }
   }
-  let elim_vars : Array[Int] = []
+  let elim_vars : Array[Int32] = []
   for v in queue {
     if v != target {
       elim_vars.push(v)
@@ -169,15 +169,15 @@ fn component_factors_for_var(
 ///|
 pub fn compute_log_evidence_ve(
   net : @model.BayesNet,
-  ev_map : Map[Int, Int],
-  max_table : Int,
+  ev_map : Map[Int32, Int32],
+  max_table : Int32,
 ) -> Result[Double, InferError] {
   let factors = match sliced_factors_for_evidence(net, ev_map, max_table) {
     Ok(fs) => fs
     Err(e) => return Err(e)
   }
   let n = net.num_vars()
-  let elim_all : Array[Int] = []
+  let elim_all : Array[Int32] = []
   for i = 0; i < n; i = i + 1 {
     if !ev_map.contains(i) {
       elim_all.push(i)
@@ -200,7 +200,7 @@ pub fn infer_ve(
   net : @model.BayesNet,
   queries : Array[String],
   evidence : Map[String, String],
-  max_table? : Int = default_max_table_size,
+  max_table~ : Int32 = default_max_table_size,
 ) -> Result[InferReport, InferError] {
   if max_table < 1 {
     return Err(InvalidLimit(max_table))
@@ -218,7 +218,7 @@ pub fn infer_ve(
     Err(e) => return Err(e)
   }
   let n = net.num_vars()
-  let all_unobserved : Array[Int] = []
+  let all_unobserved : Array[Int32] = []
   for i = 0; i < n; i = i + 1 {
     if !ev_map.contains(i) {
       all_unobserved.push(i)
@@ -245,7 +245,8 @@ pub fn infer_ve(
       }
       None => {
         let (comp_factors, elim_vars) = component_factors_for_var(n, factors, q)
-        let q_fac = match ve_eliminate(net, comp_factors, elim_vars, max_table) {
+        let q_fac = match
+          ve_eliminate(net, comp_factors, elim_vars, max_table) {
           Ok(f) => f
           Err(e) => return Err(e)
         }
@@ -256,11 +257,7 @@ pub fn infer_ve(
         }
       }
     }
-    marginals.push({
-      variable: q_var.name,
-      states: q_var.states.copy(),
-      probs,
-    })
+    marginals.push({ variable: q_var.name, states: q_var.states.copy(), probs, })
   }
 
   Ok({

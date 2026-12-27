@@ -54,48 +54,48 @@ test "R2 burglary-alarm d-separation and markov blanket" {
   let net = parse_ok(burglary_bif)
 
   // B _|_ E | {} => true
-  let r1 = d_separated(net, ["B"], ["E"], []).unwrap()
+  let r1 = @graph.d_separated(net, ["B"], ["E"], []).unwrap()
   assert_true(r1.independent)
   assert_eq(r1.witness, None)
 
   // B _|_ E | {A} => false, witness B -> A <- E
-  let r2 = d_separated(net, ["B"], ["E"], ["A"]).unwrap()
+  let r2 = @graph.d_separated(net, ["B"], ["E"], ["A"]).unwrap()
   assert_false(r2.independent)
   let w2 = r2.witness.unwrap()
   assert_eq(w2.format(), "B -> A <- E")
-  assert_eq(verify_active_trail(net, ["B"], ["E"], ["A"], w2), Ok(()))
+  assert_eq(@graph.verify_active_trail(net, ["B"], ["E"], ["A"], w2), Ok(()))
 
   // B _|_ E | {J} => false (collider descendant J opens A), witness B -> A <- E
-  let r3 = d_separated(net, ["B"], ["E"], ["J"]).unwrap()
+  let r3 = @graph.d_separated(net, ["B"], ["E"], ["J"]).unwrap()
   assert_false(r3.independent)
   let w3 = r3.witness.unwrap()
   assert_eq(w3.format(), "B -> A <- E")
-  assert_eq(verify_active_trail(net, ["B"], ["E"], ["J"], w3), Ok(()))
+  assert_eq(@graph.verify_active_trail(net, ["B"], ["E"], ["J"], w3), Ok(()))
 
   // J _|_ M | {A} => true (fork blocked)
-  let r4 = d_separated(net, ["J"], ["M"], ["A"]).unwrap()
+  let r4 = @graph.d_separated(net, ["J"], ["M"], ["A"]).unwrap()
   assert_true(r4.independent)
 
   // J _|_ M | {} => false (fork open: J <- A -> M)
-  let r5 = d_separated(net, ["J"], ["M"], []).unwrap()
+  let r5 = @graph.d_separated(net, ["J"], ["M"], []).unwrap()
   assert_false(r5.independent)
   assert_eq(r5.witness.unwrap().format(), "J <- A -> M")
 
   // B _|_ J | {} => false (chain open: B -> A -> J)
-  let r6 = d_separated(net, ["B"], ["J"], []).unwrap()
+  let r6 = @graph.d_separated(net, ["B"], ["J"], []).unwrap()
   assert_false(r6.independent)
   assert_eq(r6.witness.unwrap().format(), "B -> A -> J")
 
   // B _|_ J | {A} => true (chain blocked)
-  let r7 = d_separated(net, ["B"], ["J"], ["A"]).unwrap()
+  let r7 = @graph.d_separated(net, ["B"], ["J"], ["A"]).unwrap()
   assert_true(r7.independent)
 
   // Markov blankets
-  assert_eq(markov_blanket(net, "A"), Ok(["B", "E", "J", "M"]))
-  assert_eq(markov_blanket(net, "B"), Ok(["A", "E"]))
-  assert_eq(markov_blanket(net, "E"), Ok(["A", "B"]))
-  assert_eq(markov_blanket(net, "J"), Ok(["A"]))
-  assert_eq(markov_blanket(net, "M"), Ok(["A"]))
+  assert_eq(@graph.markov_blanket(net, "A"), Ok(["B", "E", "J", "M"]))
+  assert_eq(@graph.markov_blanket(net, "B"), Ok(["A", "E"]))
+  assert_eq(@graph.markov_blanket(net, "E"), Ok(["A", "B"]))
+  assert_eq(@graph.markov_blanket(net, "J"), Ok(["A"]))
+  assert_eq(@graph.markov_blanket(net, "M"), Ok(["A"]))
 }
 
 ///|
@@ -103,42 +103,49 @@ test "R2 asia d-separation, multi-node queries, overlap, and markov blanket" {
   let net = parse_ok(asia_bif)
 
   // asia _|_ smoke | {} => true
-  assert_true(d_separated(net, ["asia"], ["smoke"], []).unwrap().independent)
+  assert_true(
+    @graph.d_separated(net, ["asia"], ["smoke"], []).unwrap().independent,
+  )
 
   // asia _|_ smoke | {dysp} => false (dysp opens collider either & dysp; shortest trail:
   // asia -> tub -> either -> dysp <- bronc <- smoke (5 hops) vs
   // asia -> tub -> either <- lung <- smoke (4 hops)!)
-  let r_dysp = d_separated(net, ["asia"], ["smoke"], ["dysp"]).unwrap()
+  let r_dysp = @graph.d_separated(net, ["asia"], ["smoke"], ["dysp"]).unwrap()
   assert_false(r_dysp.independent)
   let w_dysp = r_dysp.witness.unwrap()
   assert_eq(w_dysp.format(), "asia -> tub -> either <- lung <- smoke")
-  assert_eq(verify_active_trail(net, ["asia"], ["smoke"], ["dysp"], w_dysp), Ok(()))
+  assert_eq(
+    @graph.verify_active_trail(net, ["asia"], ["smoke"], ["dysp"], w_dysp),
+    Ok(()),
+  )
 
   // lung _|_ tub | {xray} => false (xray is descendant of collider either)
-  let r_xray = d_separated(net, ["lung"], ["tub"], ["xray"]).unwrap()
+  let r_xray = @graph.d_separated(net, ["lung"], ["tub"], ["xray"]).unwrap()
   assert_false(r_xray.independent)
   assert_eq(r_xray.witness.unwrap().format(), "lung -> either <- tub")
 
   // asia _|_ xray | {either} => true
-  assert_true(d_separated(net, ["asia"], ["xray"], ["either"]).unwrap().independent)
+  assert_true(
+    @graph.d_separated(net, ["asia"], ["xray"], ["either"]).unwrap().independent,
+  )
 
   // Multi-node sets: {asia, tub} _|_ {bronc, smoke} | {} => true
   assert_true(
-    d_separated(net, ["asia", "tub"], ["bronc", "smoke"], []).unwrap().independent,
+    @graph.d_separated(net, ["asia", "tub"], ["bronc", "smoke"], []).unwrap().independent,
   )
 
   // Intersecting X and Y not in Z => length-0 witness (lex smallest)
-  let r_ov = d_separated(net, ["xray", "tub"], ["tub", "asia"], []).unwrap()
+  let r_ov = @graph.d_separated(net, ["xray", "tub"], ["tub", "asia"], []).unwrap()
   assert_false(r_ov.independent)
-  assert_eq(r_ov.witness.unwrap(), { nodes: ["tub"], edges: [] })
+  assert_eq(r_ov.witness.unwrap(), { nodes: ["tub"], edges: [], })
 
   // Intersecting X and Y in Z => conditioned node cannot be endpoint
-  let r_ov_z = d_separated(net, ["tub"], ["tub"], ["tub"]).unwrap()
+  let r_ov_z = @graph.d_separated(net, ["tub"], ["tub"], ["tub"]).unwrap()
   assert_true(r_ov_z.independent)
 
   // Markov blanket of either: parents {lung, tub}, children {dysp, xray}, co-parent of dysp {bronc}
   assert_eq(
-    markov_blanket(net, "either"),
+    @graph.markov_blanket(net, "either"),
     Ok(["bronc", "dysp", "lung", "tub", "xray"]),
   )
 }
@@ -149,7 +156,7 @@ test "independent verify_active_trail rejects tampered and non-simple trails" {
 
   // Blocked collider (A not in Z, no descendant in Z)
   assert_eq(
-    verify_active_trail(net, ["B"], ["E"], [], {
+    @graph.verify_active_trail(net, ["B"], ["E"], [], {
       nodes: ["B", "A", "E"],
       edges: [Forward, Backward],
     }),
@@ -158,7 +165,7 @@ test "independent verify_active_trail rejects tampered and non-simple trails" {
 
   // Blocked non-collider (A in Z for fork J <- A -> M)
   assert_eq(
-    verify_active_trail(net, ["J"], ["M"], ["A"], {
+    @graph.verify_active_trail(net, ["J"], ["M"], ["A"], {
       nodes: ["J", "A", "M"],
       edges: [Backward, Forward],
     }),
@@ -167,7 +174,7 @@ test "independent verify_active_trail rejects tampered and non-simple trails" {
 
   // Wrong edge direction
   assert_eq(
-    verify_active_trail(net, ["B"], ["J"], [], {
+    @graph.verify_active_trail(net, ["B"], ["J"], [], {
       nodes: ["B", "A", "J"],
       edges: [Backward, Forward],
     }),
@@ -176,7 +183,7 @@ test "independent verify_active_trail rejects tampered and non-simple trails" {
 
   // Repeated node (non-simple path)
   assert_eq(
-    verify_active_trail(net, ["B"], ["J"], ["A"], {
+    @graph.verify_active_trail(net, ["B"], ["J"], ["A"], {
       nodes: ["B", "A", "E", "A", "J"],
       edges: [Forward, Backward, Forward, Forward],
     }),
@@ -188,18 +195,18 @@ test "independent verify_active_trail rejects tampered and non-simple trails" {
 test "R4 moralization, min-fill triangulation, junction forest and RIP" {
   // 1. Burglary-Alarm: moral edges connect (B, E) -> cliques {A,B,E}, {A,J}, {A,M}, treewidth 2
   let burg = parse_ok(burglary_bif)
-  let jt_burg = build_junction_tree(burg)
+  let jt_burg = @graph.build_junction_tree(burg)
   assert_eq(jt_burg.treewidth_upper, 2)
   assert_eq(jt_burg.components.length(), 1)
   assert_eq(jt_burg.cliques.length(), 3)
-  assert_eq(verify_rip(jt_burg, burg.num_vars()), Ok(()))
+  assert_eq(@graph.verify_rip(jt_burg, burg.num_vars()), Ok(()))
 
   // 2. Asia: treewidth 2, single component, RIP holds
   let asia = parse_ok(asia_bif)
-  let jt_asia = build_junction_tree(asia)
+  let jt_asia = @graph.build_junction_tree(asia)
   assert_eq(jt_asia.treewidth_upper, 2)
   assert_eq(jt_asia.components.length(), 1)
-  assert_eq(verify_rip(jt_asia, asia.num_vars()), Ok(()))
+  assert_eq(@graph.verify_rip(jt_asia, asia.num_vars()), Ok(()))
 
   // 3. 4-node diamond: A -> B, A -> C, B -> D, C -> D
   // Moralizing adds edge (B, C), so maximal cliques are {A, B, C} and {B, C, D}, treewidth = 2.
@@ -216,12 +223,12 @@ test "R4 moralization, min-fill triangulation, junction forest and RIP" {
     #|  (t, t) 0.9, 0.1; (t, f) 0.6, 0.4; (f, t) 0.5, 0.5; (f, f) 0.1, 0.9;
     #|}
   let diamond = parse_ok(diamond_bif)
-  let jt_dia = build_junction_tree(diamond)
+  let jt_dia = @graph.build_junction_tree(diamond)
   assert_eq(jt_dia.treewidth_upper, 2)
   assert_eq(jt_dia.cliques.length(), 2)
   assert_eq(jt_dia.edges.length(), 1)
   assert_eq(jt_dia.edges[0].sepset.length(), 2)
-  assert_eq(verify_rip(jt_dia, diamond.num_vars()), Ok(()))
+  assert_eq(@graph.verify_rip(jt_dia, diamond.num_vars()), Ok(()))
 
   // 4. Disconnected 3-component forest: (X1 -> X2), (Y1 -> Y2), (Z)
   let forest_bif =
@@ -237,10 +244,10 @@ test "R4 moralization, min-fill triangulation, junction forest and RIP" {
     #|probability ( Y2 | Y1 ) { (a) 0.8, 0.2; (b) 0.1, 0.9; }
     #|probability ( Z ) { table 0.5, 0.5; }
   let forest = parse_ok(forest_bif)
-  let jt_forest = build_junction_tree(forest)
+  let jt_forest = @graph.build_junction_tree(forest)
   assert_eq(jt_forest.components.length(), 3)
   assert_eq(jt_forest.cliques.length(), 3)
   assert_eq(jt_forest.edges.length(), 0)
   assert_eq(jt_forest.treewidth_upper, 1)
-  assert_eq(verify_rip(jt_forest, forest.num_vars()), Ok(()))
+  assert_eq(@graph.verify_rip(jt_forest, forest.num_vars()), Ok(()))
 }

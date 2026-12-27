@@ -1,25 +1,27 @@
 ///|
+#derive(Eq, Debug)
 pub(all) struct CliqueEdge {
-  u : Int
-  v : Int
-  sepset : Array[Int]
-} derive(Eq, Debug)
+  u : Int32
+  v : Int32
+  sepset : Array[Int32]
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct JunctionTreeStructure {
   /// Maximal cliques; each clique's variable IDs are sorted ascending.
-  cliques : Array[Array[Int]]
+  cliques : Array[Array[Int32]]
   /// Maximum spanning forest edges (sepset non-empty).
   edges : Array[CliqueEdge]
   /// Adjacency list over cliques: neighbors[c] holds `(neighbor_clique, edge_index)`.
-  neighbors : Array[Array[(Int, Int)]]
+  neighbors : Array[Array[(Int32, Int32)]]
   /// Connected components of cliques (supports disconnected Bayesian networks as a forest).
-  components : Array[Array[Int]]
+  components : Array[Array[Int32]]
   /// Min-Fill elimination order used during triangulation.
-  elim_order : Array[Int]
+  elim_order : Array[Int32]
   /// Upper bound on treewidth = max_clique_size - 1.
-  treewidth_upper : Int
-} derive(Eq, Debug)
+  treewidth_upper : Int32
+}
 
 ///|
 /// Build the undirected moral graph of `net` as an `n x n` adjacency matrix.
@@ -51,14 +53,14 @@ pub fn moral_graph(net : @model.BayesNet) -> Array[Array[Bool]] {
 pub fn min_fill_eliminate(
   names : Array[String],
   adj : Array[Array[Bool]],
-  targets : Array[Int],
-) -> (Array[Int], Array[Array[Int]]) {
+  targets : Array[Int32],
+) -> (Array[Int32], Array[Array[Int32]]) {
   let n = names.length()
   let work : Array[Array[Bool]] = Array::makei(n, i => adj[i].copy())
   let eliminated : Array[Bool] = Array::make(n, false)
-  let remaining : Array[Int] = targets.copy()
-  let order : Array[Int] = []
-  let cliques : Array[Array[Int]] = []
+  let remaining : Array[Int32] = targets.copy()
+  let order : Array[Int32] = []
+  let cliques : Array[Array[Int32]] = []
 
   while !remaining.is_empty() {
     let mut best_pos = 0
@@ -68,7 +70,7 @@ pub fn min_fill_eliminate(
 
     for pos = 0; pos < remaining.length(); pos = pos + 1 {
       let v = remaining[pos]
-      let nbrs : Array[Int] = []
+      let nbrs : Array[Int32] = []
       for u = 0; u < n; u = u + 1 {
         if !eliminated[u] && u != v && work[v][u] {
           nbrs.push(u)
@@ -102,8 +104,8 @@ pub fn min_fill_eliminate(
     }
 
     let chosen = remaining.remove(best_pos)
-    let clique : Array[Int] = [chosen]
-    let nbrs : Array[Int] = []
+    let clique : Array[Int32] = [chosen]
+    let nbrs : Array[Int32] = []
     for u = 0; u < n; u = u + 1 {
       if !eliminated[u] && u != chosen && work[chosen][u] {
         nbrs.push(u)
@@ -130,7 +132,7 @@ pub fn min_fill_eliminate(
 }
 
 ///|
-fn is_subset_sorted(small : Array[Int], big : Array[Int]) -> Bool {
+fn is_subset_sorted(small : Array[Int32], big : Array[Int32]) -> Bool {
   if small.length() > big.length() {
     return false
   }
@@ -150,8 +152,8 @@ fn is_subset_sorted(small : Array[Int], big : Array[Int]) -> Bool {
 }
 
 ///|
-fn intersect_sorted(a : Array[Int], b : Array[Int]) -> Array[Int] {
-  let out : Array[Int] = []
+fn intersect_sorted(a : Array[Int32], b : Array[Int32]) -> Array[Int32] {
+  let out : Array[Int32] = []
   let mut i = 0
   let mut j = 0
   while i < a.length() && j < b.length() {
@@ -171,9 +173,9 @@ fn intersect_sorted(a : Array[Int], b : Array[Int]) -> Array[Int] {
 ///|
 fn compare_clique_lex(
   net : @model.BayesNet,
-  a : Array[Int],
-  b : Array[Int],
-) -> Int {
+  a : Array[Int32],
+  b : Array[Int32],
+) -> Int32 {
   let na = a.map(id => net.vars[id].name)
   let nb = b.map(id => net.vars[id].name)
   na.sort_by((x, y) => @model.lex_compare(x, y))
@@ -199,7 +201,7 @@ fn compare_clique_lex(
 }
 
 ///|
-fn uf_find(parent : Array[Int], x : Int) -> Int {
+fn uf_find(parent : Array[Int32], x : Int32) -> Int32 {
   let mut r = x
   while parent[r] != r {
     r = parent[r]
@@ -224,11 +226,11 @@ pub fn build_junction_tree(net : @model.BayesNet) -> JunctionTreeStructure {
   let n = net.num_vars()
   let names = net.vars.map(v => v.name)
   let moral = moral_graph(net)
-  let all_vars : Array[Int] = Array::makei(n, i => i)
+  let all_vars : Array[Int32] = Array::makei(n, i => i)
   let (elim_order, raw_cliques) = min_fill_eliminate(names, moral, all_vars)
 
   // Filter to maximal cliques (deduplicated).
-  let maximal : Array[Array[Int]] = []
+  let maximal : Array[Array[Int32]] = []
   for i = 0; i < raw_cliques.length(); i = i + 1 {
     let c = raw_cliques[i]
     let mut subsumed = false
@@ -260,7 +262,11 @@ pub fn build_junction_tree(net : @model.BayesNet) -> JunctionTreeStructure {
       max_clique_size = c.length()
     }
   }
-  let treewidth_upper = if max_clique_size > 0 { max_clique_size - 1 } else { 0 }
+  let treewidth_upper = if max_clique_size > 0 {
+    max_clique_size - 1
+  } else {
+    0
+  }
 
   // Candidate edges with non-empty sepset.
   let candidates : Array[CliqueEdge] = []
@@ -268,7 +274,7 @@ pub fn build_junction_tree(net : @model.BayesNet) -> JunctionTreeStructure {
     for j = i + 1; j < m; j = j + 1 {
       let sep = intersect_sorted(maximal[i], maximal[j])
       if !sep.is_empty() {
-        candidates.push({ u: i, v: j, sepset: sep })
+        candidates.push({ u: i, v: j, sepset: sep, })
       }
     }
   }
@@ -285,9 +291,9 @@ pub fn build_junction_tree(net : @model.BayesNet) -> JunctionTreeStructure {
   })
 
   // Kruskal Maximum Spanning Forest.
-  let uf : Array[Int] = Array::makei(m, i => i)
+  let uf : Array[Int32] = Array::makei(m, i => i)
   let edges : Array[CliqueEdge] = []
-  let neighbors : Array[Array[(Int, Int)]] = Array::makei(m, _ => [])
+  let neighbors : Array[Array[(Int32, Int32)]] = Array::makei(m, _ => [])
   for cand in candidates {
     let ru = uf_find(uf, cand.u)
     let rv = uf_find(uf, cand.v)
@@ -305,13 +311,13 @@ pub fn build_junction_tree(net : @model.BayesNet) -> JunctionTreeStructure {
 
   // Extract connected components deterministically.
   let visited : Array[Bool] = Array::make(m, false)
-  let components : Array[Array[Int]] = []
+  let components : Array[Array[Int32]] = []
   for start = 0; start < m; start = start + 1 {
     if visited[start] {
       continue
     }
-    let comp : Array[Int] = []
-    let queue : Array[Int] = [start]
+    let comp : Array[Int32] = []
+    let queue : Array[Int32] = [start]
     visited[start] = true
     let mut head = 0
     while head < queue.length() {
@@ -344,7 +350,7 @@ pub fn build_junction_tree(net : @model.BayesNet) -> JunctionTreeStructure {
 }
 
 ///|
-fn clique_contains(clique : Array[Int], var_id : Int) -> Bool {
+fn clique_contains(clique : Array[Int32], var_id : Int32) -> Bool {
   for v in clique {
     if v == var_id {
       return true
@@ -361,7 +367,7 @@ fn clique_contains(clique : Array[Int], var_id : Int) -> Bool {
 ///    the set of cliques containing `v` is non-empty and induces a connected subtree.
 pub fn verify_rip(
   jt : JunctionTreeStructure,
-  num_vars : Int,
+  num_vars : Int32,
 ) -> Result[Unit, String] {
   let m = jt.cliques.length()
   // Check edges count across forest == m - num_components.
@@ -375,7 +381,7 @@ pub fn verify_rip(
     }
   }
   for v = 0; v < num_vars; v = v + 1 {
-    let containing : Array[Int] = []
+    let containing : Array[Int32] = []
     let has_v : Array[Bool] = Array::make(m, false)
     for c = 0; c < m; c = c + 1 {
       if clique_contains(jt.cliques[c], v) {
@@ -387,7 +393,7 @@ pub fn verify_rip(
       return Err("variable " + v.to_string() + " is not in any clique")
     }
     let visited : Array[Bool] = Array::make(m, false)
-    let queue : Array[Int] = [containing[0]]
+    let queue : Array[Int32] = [containing[0]]
     visited[containing[0]] = true
     let mut head = 0
     let mut count = 0
@@ -414,6 +420,6 @@ pub fn verify_rip(
 
 ///|
 /// Return the upper bound on treewidth of `net` via Min-Fill triangulation.
-pub fn treewidth_upper_bound(net : @model.BayesNet) -> Int {
+pub fn treewidth_upper_bound(net : @model.BayesNet) -> Int32 {
   build_junction_tree(net).treewidth_upper
 }

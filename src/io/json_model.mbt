@@ -48,7 +48,7 @@ pub fn parse_model_json(text : String) -> Result[@model.BayesNet, IoError] {
       }
       states.push(sname)
     }
-    raw_vars.push({ name: vname, states })
+    raw_vars.push({ name: vname, states, })
   }
 
   let prob_entries = match fields.get("probabilities") {
@@ -102,14 +102,12 @@ pub fn parse_model_json(text : String) -> Result[@model.BayesNet, IoError] {
     for t in t_entries {
       guard t is Number(val, ..) else {
         return Err(
-          InvalidSchema(
-            "CPT table entry for '" + child + "' must be a number",
-          ),
+          InvalidSchema("CPT table entry for '" + child + "' must be a number"),
         )
       }
       table.push(val)
     }
-    raw_cpts.push({ child, parents, table })
+    raw_cpts.push({ child, parents, table, })
   }
 
   match @model.BayesNet::from_parts(name, raw_vars, raw_cpts) {
@@ -134,7 +132,7 @@ pub fn parse_model_auto(text : String) -> Result[@model.BayesNet, IoError] {
 ///|
 /// Format a `BayesNet` into canonical deterministic JSON.
 pub fn format_model_json(net : @model.BayesNet) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   buf.write_string("{\n  \"name\": ")
   write_json_string(buf, net.name)
   buf.write_string(",\n  \"variables\": [\n")

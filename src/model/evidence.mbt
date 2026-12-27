@@ -12,7 +12,7 @@ fn trim_ascii(s : String) -> String {
   if start == 0 && end == chars.length() {
     return s
   }
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   for i = start; i < end; i = i + 1 {
     buf.write_char(chars[i])
   }
@@ -22,7 +22,7 @@ fn trim_ascii(s : String) -> String {
 ///|
 fn split_char(s : String, sep : Char) -> Array[String] {
   let parts : Array[String] = []
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   for ch in s {
     if ch == sep {
       parts.push(buf.to_string())
@@ -48,11 +48,11 @@ fn split_first_eq(s : String) -> (String, String)? {
   if eq_pos < 0 {
     return None
   }
-  let left = StringBuilder::new()
+  let left = StringBuilder::StringBuilder()
   for i = 0; i < eq_pos; i = i + 1 {
     left.write_char(chars[i])
   }
-  let right = StringBuilder::new()
+  let right = StringBuilder::StringBuilder()
   for i = eq_pos + 1; i < chars.length(); i = i + 1 {
     right.write_char(chars[i])
   }
@@ -97,11 +97,13 @@ fn check_json_evidence_conflicts(text : String) -> Result[Unit, ModelError] {
       return Ok(())
     }
     i = i + 1
-    let key_raw = StringBuilder::new()
+    let key_raw = StringBuilder::StringBuilder()
     for k = key_start; k < i; k = k + 1 {
       key_raw.write_char(chars[k])
     }
-    let key_json = @json.parse(key_raw.to_string()[:]) catch { _ => return Ok(()) }
+    let key_json = @json.parse(key_raw.to_string()[:]) catch {
+      _ => return Ok(())
+    }
     guard key_json is String(key) else { return Ok(()) }
     while i < len && is_ws(chars[i]) {
       i = i + 1
@@ -129,11 +131,13 @@ fn check_json_evidence_conflicts(text : String) -> Result[Unit, ModelError] {
       return Ok(())
     }
     i = i + 1
-    let val_raw = StringBuilder::new()
+    let val_raw = StringBuilder::StringBuilder()
     for k = val_start; k < i; k = k + 1 {
       val_raw.write_char(chars[k])
     }
-    let val_json = @json.parse(val_raw.to_string()[:]) catch { _ => return Ok(()) }
+    let val_json = @json.parse(val_raw.to_string()[:]) catch {
+      _ => return Ok(())
+    }
     guard val_json is String(value) else { return Ok(()) }
     match seen.get(key) {
       Some(prev) =>
@@ -199,16 +203,12 @@ pub fn parse_evidence(
     let (raw_var, raw_state) = match split_first_eq(part) {
       Some(pair) => pair
       None =>
-        return Err(
-          InvalidEvidence("expected 'Var=State', got '" + part + "'"),
-        )
+        return Err(InvalidEvidence("expected 'Var=State', got '" + part + "'"))
     }
     let var_name = trim_ascii(raw_var)
     let state_name = trim_ascii(raw_state)
     if var_name.is_empty() || state_name.is_empty() {
-      return Err(
-        InvalidEvidence("empty variable or state in '" + part + "'"),
-      )
+      return Err(InvalidEvidence("empty variable or state in '" + part + "'"))
     }
     let vid = match net.var_id(var_name) {
       Some(id) => id
@@ -233,8 +233,8 @@ pub fn parse_evidence(
 pub fn resolve_evidence(
   net : BayesNet,
   evidence : Map[String, String],
-) -> Result[Map[Int, Int], ModelError] {
-  let resolved : Map[Int, Int] = Map([])
+) -> Result[Map[Int32, Int32], ModelError] {
+  let resolved : Map[Int32, Int32] = Map([])
   for var_name, state_name in evidence {
     let vid = match net.var_id(var_name) {
       Some(id) => id

@@ -37,14 +37,14 @@ enum Command {
     queries~ : Array[String],
     evidence~ : String?,
     method_kind~ : InferMethod,
-    max_table~ : Int,
+    max_table~ : Int32,
     json~ : Bool,
     out~ : String?,
   )
   Mpe(
     model_path~ : String,
     evidence~ : String?,
-    max_table~ : Int,
+    max_table~ : Int32,
     json~ : Bool,
     out~ : String?,
   )
@@ -63,20 +63,24 @@ fn trim_ws(s : String) -> String {
   let mut start = 0
   let mut end = chars.length()
   while start < end &&
-        (chars[start] == ' ' ||
-        chars[start] == '\t' ||
-        chars[start] == '\r' ||
-        chars[start] == '\n') {
+        (
+          chars[start] == ' ' ||
+          chars[start] == '\t' ||
+          chars[start] == '\r' ||
+          chars[start] == '\n'
+        ) {
     start = start + 1
   }
   while end > start &&
-        (chars[end - 1] == ' ' ||
-        chars[end - 1] == '\t' ||
-        chars[end - 1] == '\r' ||
-        chars[end - 1] == '\n') {
+        (
+          chars[end - 1] == ' ' ||
+          chars[end - 1] == '\t' ||
+          chars[end - 1] == '\r' ||
+          chars[end - 1] == '\n'
+        ) {
     end = end - 1
   }
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   for i = start; i < end; i = i + 1 {
     buf.write_char(chars[i])
   }
@@ -97,7 +101,7 @@ fn split_csv_vars(
     raise InputError("option " + flag_name + " requires at least one variable")
   }
   let out : Array[String] = []
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   for ch in trimmed {
     if ch == ',' {
       let item = trim_ws(buf.to_string())
@@ -119,7 +123,7 @@ fn split_csv_vars(
 }
 
 ///|
-fn parse_pos_int(s : String, flag_name : String) -> Int raise CliFailure {
+fn parse_pos_int(s : String, flag_name : String) -> Int32 raise CliFailure {
   if s.is_empty() {
     raise InputError("expected positive integer for " + flag_name)
   }
@@ -145,7 +149,7 @@ fn parse_pos_int(s : String, flag_name : String) -> Int raise CliFailure {
 ///|
 fn parse_options(
   args : Array[String],
-  start : Int,
+  start : Int32,
   allowed_value_flags : Array[String],
   allowed_bool_flags : Array[String],
 ) -> (Array[String], Map[String, String], Map[String, Bool]) raise CliFailure {
@@ -242,11 +246,17 @@ fn parse_cli(args : Array[String]) -> Command raise CliFailure {
         None => {
           let raw_x = match vals.get("--x") {
             Some(v) => v
-            None => raise InputError("dsep requires --x and --y (or --markov-blanket)")
+            None =>
+              raise InputError(
+                "dsep requires --x and --y (or --markov-blanket)",
+              )
           }
           let raw_y = match vals.get("--y") {
             Some(v) => v
-            None => raise InputError("dsep requires --x and --y (or --markov-blanket)")
+            None =>
+              raise InputError(
+                "dsep requires --x and --y (or --markov-blanket)",
+              )
           }
           let x = split_csv_vars(raw_x, false, "--x")
           let y = split_csv_vars(raw_y, false, "--y")

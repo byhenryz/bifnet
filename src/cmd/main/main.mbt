@@ -6,13 +6,12 @@ fn main {
       write_console("error: " + message + "\n", stderr=true) |> ignore
       2
     }
-    Rejected(message) => {
+    Rejected(message) =>
       if write_console("rejected: " + message + "\n", stderr=true) {
         1
       } else {
         2
       }
-    }
   }
   if code != 0 {
     exit_process(code)
@@ -70,10 +69,16 @@ fn handle_infer_err(err : @infer.InferError) -> Unit raise CliFailure {
 }
 
 ///|
-fn run(args : Array[String]) -> Int raise CliFailure {
+fn run(args : Array[String]) -> Int32 raise CliFailure {
   if args.length() == 2 && (args[1] == "--help" || args[1] == "-h") {
     if !write_console(usage) {
       raise InputError("cannot write usage to stdout")
+    }
+    return 0
+  }
+  if args.length() == 2 && (args[1] == "--version" || args[1] == "-V") {
+    if !write_console("bifnet " + @model.version() + "\n") {
+      raise InputError("cannot write version to stdout")
     }
     return 0
   }
@@ -210,7 +215,9 @@ fn run(args : Array[String]) -> Int raise CliFailure {
         }
         @io.DSepRep(dsep_rep) => {
           if evidence is Some(_) {
-            raise InputError("--evidence is not used when verifying a dsep report")
+            raise InputError(
+              "--evidence is not used when verifying a dsep report",
+            )
           }
           ("dsep", @infer.verify_dsep_report(net, dsep_rep))
         }
