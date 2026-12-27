@@ -51,4 +51,4 @@
   - `moon fmt && moon info` 产物干净（含 `pkg.generated.mbti` 公共接口文件与 `.moonignore` 打包过滤）；
   - `moon build --target native --release --deny-warn` 成功产出原生 CLI（`_build/native/release/build/cmd/main/main.exe`）；
   - 独立运行 `scripts/oracle_bifnet.py`（`pgmpy 1.1.2`）：7/7 标准 `bnlearn` 网络（含 20 节点 `child`、37 节点 `alarm`）最大误差 `5.05e-15`；30/30 随机较大网络（12–25 节点、90 次 d-分离）最大误差 `5.00e-15`；5 组 `examples/`、退出码 `0/1/2`、原子落盘、软硬链接同文件保护与 `SIGPIPE` 退出码 `2` 全绿；
-  - 按最新十二月赛 9 条验收指南自查全项达标（`moonc >= 1.0.0-rc3`、公开仓库、根门面与清晰目录、`README.mbt.md` 可复现示例、Ubuntu + macOS CI、完整测试与外部对拍、`z2823253773-p/bifnet` 发布至 `mooncakes.io`、`Apache-2.0` 开源许可）。
+  - 按最新十二月赛 9 条验收指南自查全项达标（`moonc >= 1.0.0-rc3`、公开仓库、根门面与清晰目录、`README.mbt.md` 可复现示例、GitHub Actions CI、完整测试与外部对拍、`z2823253773-p/bifnet` 发布至 `mooncakes.io`、`Apache-2.0` 开源许可）。
