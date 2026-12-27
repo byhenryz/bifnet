@@ -1,0 +1,100 @@
+// Generated file, DON'T EDIT IT
+package "z2823253773-p/bifnet/model"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn format_bif(BayesNet) -> String
+
+pub fn format_parent_tuple(Array[Variable], Array[Int32], Int32) -> String
+
+pub fn is_finite(Double) -> Bool
+
+pub fn lex_compare(String, String) -> Int32
+
+pub fn parse_bif(String) -> Result[BayesNet, ModelError]
+
+pub fn parse_evidence(BayesNet, String) -> Result[Map[String, String], ModelError]
+
+pub fn resolve_evidence(BayesNet, Map[String, String]) -> Result[Map[Int32, Int32], ModelError]
+
+pub fn version() -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct BayesNet {
+  name : String
+  vars : Array[Variable]
+  var_index : Map[String, Int32]
+  cpts : Array[Cpt]
+  children : Array[Array[Int32]]
+  topo_order : Array[Int32]
+  edge_count : Int32
+  max_in_degree : Int32
+  max_cpt_row_error : Double
+}
+pub fn BayesNet::cpt_prob(Self, Int32, Array[Int32]) -> Double
+pub fn BayesNet::from_parts(String, Array[RawVariable], Array[RawCpt]) -> Result[Self, ModelError]
+pub fn BayesNet::num_vars(Self) -> Int32
+pub fn BayesNet::state_id(Self, Int32, String) -> Int32?
+pub fn BayesNet::topo_names(Self) -> Array[String]
+pub fn BayesNet::var_id(Self, String) -> Int32?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Cpt {
+  child : Int32
+  parents : Array[Int32]
+  table : Array[Double]
+  max_row_err : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ModelError {
+  LexError(String)
+  ParseError(String)
+  DuplicateVariable(String)
+  DuplicateState(String, String)
+  InvalidStateCount(String, Int32, Int32)
+  MissingProbability(String)
+  DuplicateProbability(String)
+  UnknownVariable(String)
+  DuplicateParent(String, String)
+  UnknownState(String, String)
+  DuplicateParentAssignment(String, String)
+  MissingParentAssignment(String, String)
+  InvalidProbabilityValue(String, Double)
+  RowSumError(String, String, Double)
+  CycleDetected(Array[String])
+  ConflictingEvidence(String, String, String)
+  InvalidEvidence(String)
+}
+pub fn ModelError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawCpt {
+  child : String
+  parents : Array[String]
+  table : Array[Double]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawVariable {
+  name : String
+  states : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Variable {
+  id : Int32
+  name : String
+  states : Array[String]
+  state_index : Map[String, Int32]
+}
+
+// Type aliases
+
+// Traits

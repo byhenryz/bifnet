@@ -39,10 +39,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 def find_bifnet_binary() -> Path:
     candidates = [
-        REPO_ROOT / "_build" / "native" / "debug" / "build" / "cmd" / "main" / "main.exe",
         REPO_ROOT / "_build" / "native" / "release" / "build" / "cmd" / "main" / "main.exe",
-        REPO_ROOT / "target" / "native" / "debug" / "build" / "cmd" / "main" / "main.exe",
+        REPO_ROOT / "_build" / "native" / "debug" / "build" / "cmd" / "main" / "main.exe",
         REPO_ROOT / "target" / "native" / "release" / "build" / "cmd" / "main" / "main.exe",
+        REPO_ROOT / "target" / "native" / "debug" / "build" / "cmd" / "main" / "main.exe",
     ]
     for c in candidates:
         if c.is_file():

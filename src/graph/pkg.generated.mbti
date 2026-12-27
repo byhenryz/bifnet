@@ -1,0 +1,86 @@
+// Generated file, DON'T EDIT IT
+package "z2823253773-p/bifnet/graph"
+
+import {
+  "moonbitlang/core/debug",
+  "z2823253773-p/bifnet/model",
+}
+
+// Values
+pub fn build_junction_tree(@model.BayesNet) -> JunctionTreeStructure
+
+pub fn compute_has_desc_in_z(@model.BayesNet, Array[Int32]) -> Array[Bool]
+
+pub fn d_separated(@model.BayesNet, Array[String], Array[String], Array[String]) -> Result[DSepResult, @model.ModelError]
+
+pub fn markov_blanket(@model.BayesNet, String) -> Result[Array[String], @model.ModelError]
+
+pub fn min_fill_eliminate(Array[String], Array[Array[Bool]], Array[Int32]) -> (Array[Int32], Array[Array[Int32]])
+
+pub fn moral_graph(@model.BayesNet) -> Array[Array[Bool]]
+
+pub fn treewidth_upper_bound(@model.BayesNet) -> Int32
+
+pub fn verify_active_trail(@model.BayesNet, Array[String], Array[String], Array[String], ActiveTrail) -> Result[Unit, TrailVerifyError]
+
+pub fn verify_rip(JunctionTreeStructure, Int32) -> Result[Unit, String]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ActiveTrail {
+  nodes : Array[String]
+  edges : Array[EdgeDir]
+}
+pub fn ActiveTrail::format(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CliqueEdge {
+  u : Int32
+  v : Int32
+  sepset : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DSepResult {
+  x : Array[String]
+  y : Array[String]
+  given : Array[String]
+  independent : Bool
+  witness : ActiveTrail?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EdgeDir {
+  Forward
+  Backward
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JunctionTreeStructure {
+  cliques : Array[Array[Int32]]
+  edges : Array[CliqueEdge]
+  neighbors : Array[Array[(Int32, Int32)]]
+  components : Array[Array[Int32]]
+  elim_order : Array[Int32]
+  treewidth_upper : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TrailVerifyError {
+  UnknownVariable(String)
+  EmptyTrail
+  EdgeCountMismatch(Int32, Int32)
+  InvalidStart(String)
+  InvalidEnd(String)
+  RepeatedNode(String)
+  MissingEdge(String, EdgeDir, String)
+  BlockedNonCollider(String)
+  BlockedCollider(String)
+}
+pub fn TrailVerifyError::message(Self) -> String
+
+// Type aliases
+
+// Traits

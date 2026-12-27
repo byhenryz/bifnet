@@ -1,0 +1,16 @@
+// Generated file, DON'T EDIT IT
+package "z2823253773-p/bifnet/cmd/main"
+
+// Values
+
+// Errors
+type CliFailure
+
+// Types and methods
+type Command
+
+type InferMethod
+
+// Type aliases
+
+// Traits

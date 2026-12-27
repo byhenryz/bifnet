@@ -1,0 +1,67 @@
+// Generated file, DON'T EDIT IT
+package "z2823253773-p/bifnet/io"
+
+import {
+  "moonbitlang/core/debug",
+  "z2823253773-p/bifnet/graph",
+  "z2823253773-p/bifnet/infer",
+  "z2823253773-p/bifnet/model",
+}
+
+// Values
+pub fn format_canonical_double(Double) -> String
+
+pub fn format_dsep_report(@graph.DSepResult, json? : Bool) -> String
+
+pub fn format_infer_report(@infer.InferReport, json? : Bool) -> String
+
+pub fn format_markov_blanket_report(String, Array[String], json? : Bool) -> String
+
+pub fn format_model_json(@model.BayesNet) -> String
+
+pub fn format_mpe_report(@infer.MpeReport, json? : Bool) -> String
+
+pub fn format_validate_report(ValidateSummary, json? : Bool) -> String
+
+pub fn format_verify_report(String, @infer.VerifyResult, json? : Bool) -> String
+
+pub fn parse_model_auto(String) -> Result[@model.BayesNet, IoError]
+
+pub fn parse_model_json(String) -> Result[@model.BayesNet, IoError]
+
+pub fn parse_report_json(String) -> Result[ParsedReport, IoError]
+
+pub fn summarize_network(@model.BayesNet) -> ValidateSummary
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum IoError {
+  JsonSyntax(String)
+  InvalidSchema(String)
+  ModelErr(@model.ModelError)
+}
+pub fn IoError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ParsedReport {
+  InferRep(@infer.InferReport)
+  MpeRep(@infer.MpeReport)
+  DSepRep(@graph.DSepResult)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ValidateSummary {
+  network : String
+  nodes : Int32
+  edges : Int32
+  max_in_degree : Int32
+  treewidth_upper : Int32
+  max_cpt_row_error : Double
+  topo_order : Array[String]
+}
+
+// Type aliases
+
+// Traits

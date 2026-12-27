@@ -1,0 +1,112 @@
+// Generated file, DON'T EDIT IT
+package "z2823253773-p/bifnet/infer"
+
+import {
+  "moonbitlang/core/debug",
+  "z2823253773-p/bifnet/graph",
+  "z2823253773-p/bifnet/model",
+}
+
+// Values
+pub fn bruteforce_reference(@model.BayesNet, Map[String, String]) -> Result[BruteforceRef, InferError]
+
+pub let bruteforce_state_limit : Int32
+
+pub fn compute_log_evidence_ve(@model.BayesNet, Map[Int32, Int32], Int32) -> Result[Double, InferError]
+
+pub let default_max_table_size : Int32
+
+pub fn infer_jt(@model.BayesNet, Array[String], Map[String, String], max_table? : Int32) -> Result[InferReport, InferError]
+
+pub fn infer_ve(@model.BayesNet, Array[String], Map[String, String], max_table? : Int32) -> Result[InferReport, InferError]
+
+pub fn jt_calibrate_diagnostics(@model.BayesNet, Map[String, String], max_table? : Int32) -> Result[JtDiagnostics, InferError]
+
+pub fn solve_mpe(@model.BayesNet, Map[String, String], max_table? : Int32) -> Result[MpeReport, InferError]
+
+pub fn verify_dsep_report(@model.BayesNet, @graph.DSepResult) -> VerifyResult
+
+pub fn verify_infer_bruteforce(@model.BayesNet, Map[String, String], InferReport, tol? : Double) -> VerifyResult
+
+pub fn verify_mpe_bruteforce(@model.BayesNet, Map[String, String], MpeReport, tol? : Double) -> VerifyResult
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct BruteforceRef {
+  impossible : Bool
+  log_evidence : Double
+  evidence_prob : Double
+  marginals : Array[Array[Double]]
+  mpe_assign : Array[Int32]
+  mpe_log_joint : Double
+  mpe_joint_prob : Double
+  mpe_cond_prob : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Factor {
+  vars : Array[Int32]
+  cards : Array[Int32]
+  strides : Array[Int32]
+  values : Array[Double]
+  log_scale : Double
+  is_zero : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InferError {
+  ModelErr(@model.ModelError)
+  ImpossibleEvidence(String)
+  TreewidthLimitExceeded(Int32, Int32)
+  InvalidLimit(Int32)
+}
+pub fn InferError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct InferReport {
+  method_name : String
+  evidence : Map[String, String]
+  log_evidence : Double
+  evidence_prob : Double
+  marginals : Array[Marginal]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JtDiagnostics {
+  clique_count : Int32
+  component_count : Int32
+  treewidth_upper : Int32
+  rip_ok : Bool
+  max_cross_clique_diff : Double
+  log_evidence : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Marginal {
+  variable : String
+  states : Array[String]
+  probs : Array[Double]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MpeReport {
+  evidence : Map[String, String]
+  assignment : Map[String, String]
+  log_joint : Double
+  joint_prob : Double
+  log_evidence : Double
+  cond_prob : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VerifyResult {
+  passed : Bool
+  max_abs_error : Double
+  reason : String
+}
+
+// Type aliases
+
+// Traits

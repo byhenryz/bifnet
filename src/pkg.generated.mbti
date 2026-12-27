@@ -1,0 +1,56 @@
+// Generated file, DON'T EDIT IT
+package "z2823253773-p/bifnet"
+
+import {
+  "z2823253773-p/bifnet/graph",
+  "z2823253773-p/bifnet/infer",
+  "z2823253773-p/bifnet/io",
+  "z2823253773-p/bifnet/model",
+}
+
+// Values
+pub fn build_junction_tree(@model.BayesNet) -> @graph.JunctionTreeStructure
+
+pub fn d_separated(@model.BayesNet, Array[String], Array[String], Array[String]) -> Result[@graph.DSepResult, @model.ModelError]
+
+pub fn format_bif(@model.BayesNet) -> String
+
+pub fn format_dsep_report(@graph.DSepResult, json? : Bool) -> String
+
+pub fn format_infer_report(@infer.InferReport, json? : Bool) -> String
+
+pub fn format_mpe_report(@infer.MpeReport, json? : Bool) -> String
+
+pub fn infer_jt(@model.BayesNet, Array[String], Map[String, String], max_table? : Int32) -> Result[@infer.InferReport, @infer.InferError]
+
+pub fn infer_ve(@model.BayesNet, Array[String], Map[String, String], max_table? : Int32) -> Result[@infer.InferReport, @infer.InferError]
+
+pub fn markov_blanket(@model.BayesNet, String) -> Result[Array[String], @model.ModelError]
+
+pub fn parse_bif(String) -> Result[@model.BayesNet, @model.ModelError]
+
+pub fn parse_evidence(@model.BayesNet, String) -> Result[Map[String, String], @model.ModelError]
+
+pub fn parse_model_auto(String) -> Result[@model.BayesNet, @io.IoError]
+
+pub fn solve_mpe(@model.BayesNet, Map[String, String], max_table? : Int32) -> Result[@infer.MpeReport, @infer.InferError]
+
+pub fn verify_active_trail(@model.BayesNet, Array[String], Array[String], Array[String], @graph.ActiveTrail) -> Result[Unit, @graph.TrailVerifyError]
+
+pub fn verify_dsep_report(@model.BayesNet, @graph.DSepResult) -> @infer.VerifyResult
+
+pub fn verify_infer_bruteforce(@model.BayesNet, Map[String, String], @infer.InferReport, tol? : Double) -> @infer.VerifyResult
+
+pub fn verify_mpe_bruteforce(@model.BayesNet, Map[String, String], @infer.MpeReport, tol? : Double) -> @infer.VerifyResult
+
+pub fn verify_rip(@graph.JunctionTreeStructure, Int32) -> Result[Unit, String]
+
+pub fn version() -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
