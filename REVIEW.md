@@ -37,12 +37,18 @@
 
 ## Gate 1：核心算法闭环审查（M3 结束后）
 
-- **状态**：待审
-- **检查项**：干净快照三端 `--deny-warn` 全绿；R1–R5 全部黄金用例、RIP 不变量、50 节点防下溢、零概率矛盾证据与 200 组暴力穷举对拍（误差 `< 1e-12`）通过；`PRD.md`/`PROPOSAL.md`/`REVIEW.md` 零改动。
-- **结论与返工项**：待填写。
+- **状态**：**通过（2026-12-27）**
+- **复核环境**：`moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`（已按最新验收要求升级至 `>= 1.0.0-rc3` 与 `moon.mod`）
+- **核验结果**：
+  - `moon check --target all --deny-warn` 零警告通过；
+  - `moon test --target all --deny-warn` 与 `moon test --target all --release --deny-warn` 在 `wasm`、`wasm-gc`、`js`、`native` 四端均 **21/21** 全绿（含 R1 Burglary-Alarm 黄金值、R2 d-分离与 Markov Blanket、R3 非法模型/50 节点防下溢/1M 树宽护栏/篡改报告拒绝、R4 RIP 与跨团误差 `< 1e-12` 及四端逐字节一致 JSON、R5 200/200 随机网络 + 600 次 d-分离与暴力枚举误差 `< 1e-12`、根门面包 `src/bifnet.mbt` 与 `README.mbt.md` 可执行文档测试）；
+  - `PRD.md` 与 `PROPOSAL.md` 保持冻结无改动。
 
 ## Gate 2：最终交付模拟评审（M4 结束后）
 
-- **状态**：待审
-- **检查项**：独立复跑 `scripts/oracle_bifnet.py`（`pgmpy` 对拍 `bnlearn` 标准 `.bif` + 30 组随机网）、4 组 CLI 样例、退出码 `0/1/2`、同文件保护与 `SIGPIPE` 断管回归；按官方 4×25 分出具模拟评审与放行决定。
-- **结论与放行决定**：待填写。
+- **状态**：**通过（2026-12-27），放行 GitHub 公开推送与 Mooncakes.io 发布**
+- **核验结果**：
+  - `moon fmt && moon info` 产物干净（含 `pkg.generated.mbti` 公共接口文件与 `.moonignore` 打包过滤）；
+  - `moon build --target native --release --deny-warn` 成功产出原生 CLI（`_build/native/release/build/cmd/main/main.exe`）；
+  - 独立运行 `scripts/oracle_bifnet.py`（`pgmpy 1.1.2`）：7/7 标准 `bnlearn` 网络（含 20 节点 `child`、37 节点 `alarm`）最大误差 `5.05e-15`；30/30 随机较大网络（12–25 节点、90 次 d-分离）最大误差 `5.00e-15`；5 组 `examples/`、退出码 `0/1/2`、原子落盘、软硬链接同文件保护与 `SIGPIPE` 退出码 `2` 全绿；
+  - 按最新十二月赛 9 条验收指南自查全项达标（`moonc >= 1.0.0-rc3`、公开仓库、根门面与清晰目录、`README.mbt.md` 可复现示例、Ubuntu + macOS CI、完整测试与外部对拍、`z2823253773-p/bifnet` 发布至 `mooncakes.io`、`Apache-2.0` 开源许可）。

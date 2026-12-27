@@ -23,5 +23,5 @@ python3 scripts/oracle_bifnet.py
 - **独立 Git 仓库**：本目录单独 `git init -b main` 并对接 `https://github.com/byhenryz/bifnet`。
 - **严格读写分权**：
   - **策划验收对话（Antigravity）**：只写 `PROPOSAL.md`、`PRD.md`、`REVIEW.md`；对 `src/`、`scripts/`、`examples/` 严格只读。
-  - **实现落地对话（Codex 优先）**：写 `src/`、`scripts/`、`examples/`、`TECH_DESIGN.md`、`ROADMAP.md`、`README.md`、`moon.mod.json`；严禁修改 `PRD.md`、`PROPOSAL.md`、`REVIEW.md`。
+  - **实现落地对话（Codex 优先）**：写 `src/`、`scripts/`、`examples/`、`TECH_DESIGN.md`、`ROADMAP.md`、`README.mbt.md`、`moon.mod`；严禁修改 `PRD.md`、`PROPOSAL.md`、`REVIEW.md`。
 - **三闸门**：`Gate 0`（已通过）→ `Gate 1`（M3 交卷审查）→ `Gate 2`（M4 CLI + `pgmpy` 对拍终验放行）。

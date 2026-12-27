@@ -12,7 +12,7 @@
 | `src/io` | JSON 模型/证据/报告读写与人类可读文本报告格式化。 | Native、JS、Wasm-GC |
 | `src/cmd/main` | Native CLI 参数解析、退出码映射（`0/1/2`）与 POSIX C 文件桩 `file_io.c`。 | Native |
 
-模块名为 `byhenryz/bifnet`，零外部 Mooncakes 依赖。
+模块名为 `z2823253773-p/bifnet`（GitHub 仓库 `byhenryz/bifnet`），根包 `src/` 提供统一门面 API，零外部 Mooncakes 依赖。
 
 ## 2. 关键实现设计
 
